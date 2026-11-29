@@ -151,6 +151,7 @@ d.creatorById / d.workById / d.postByUrlSlug / d.eventById
 | 訪談 | `Article`（headline / description / author(Person or Organization) / datePublished / dateModified / image / publisher / `about: [{ '@id': creatorId }]` / inLanguage zh-Hant-TW / wordCount / timeRequired）＋ FAQPage（`buildFaqSchema`）；`ogType="article"` |
 | 教學 | `extractHowToSteps(body).length >= 2` → `HowTo`（name / description / step[] HowToStep{name,text} / tool[] HowToTool{name}）否則 `Article`；FAQPage 照抽 |
 | `/event/<slug>/` | `Event`（name / description / startDate / endDate / `eventAttendanceMode`(isOnline ? Online : Offline) / `eventStatus: EventScheduled` / `location`(isOnline ? VirtualLocation{url} : Place{name, address.addressCountry = `country` ?? TW}) / `organizer`(Organization{name}) / `offers`(fee: 免費→price 0；有數字→price+priceCurrency = `currency` ?? TWD；`url: officialUrl`，`availability`；fee 缺或抓不到數字→整個不輸出 offers，避免缺價 Offer 被 Search Console 警告) / `image`） |
+| `/events/` | `CollectionPage` + `ItemList`（url + name）。**不內嵌 `Event`**：列表頁的精簡版 Event 會被 Search Console「活動」報表逐筆列為缺 location（重大）等欄位，2026-11-29 因此改掉 |
 | `/resources/` | `CollectionPage` + `ItemList`（url + name） |
 | `/resource/<slug>/` | `WebPage`（name / description / image / datePublished / dateModified；有依據文章時加 `isBasedOn` Article{headline, url}）。**不用 `WebApplication`**：沒有 aggregateRating 或 review 時，Search Console 的「軟體應用程式」報表會列為無效項目 |
 

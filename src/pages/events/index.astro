@@ -5,7 +5,7 @@
  *   上半 Upcoming：d.upcomingEvents（upcoming + ongoing，startDate 正序）
  *   下半 Past    ：d.pastEvents（startDate 倒序），<details> 預設摺疊
  *   kind 篩選     ：純前端，切 [hidden]；?kind= 與網址同步；無 JS 時全部顯示
- *   schema        ：CollectionPage + ItemList of Event（url + name + startDate）
+ *   schema        ：CollectionPage + ItemList（url + name；不內嵌 Event，見下方 collectionSchema 註解）
  *
  * 狀態依台北日期於 build 時計算（src/data/events.ts），需每日重建。
  * 麵包屑由 BaseLayout 依路徑自動生成（首頁 › 活動），與可見 .crumbs 一致。
@@ -60,15 +60,14 @@ const collectionSchema = {
   mainEntity: {
     '@type': 'ItemList',
     numberOfItems: listed.length,
+    /* 只放 url + name，不內嵌 Event：完整的 Event 在各 /event/<slug>/ 頁。
+     * 列表頁若掛精簡版 Event，Search Console 的「活動」報表會把每筆當成一個活動，
+     * 逐筆抓缺 location（重大）、endDate、eventStatus、image、organizer、description */
     itemListElement: listed.map((e, i) => ({
       '@type': 'ListItem',
       position: i + 1,
-      item: {
-        '@type': 'Event',
-        name: e.data.title,
-        url: absRoutes.event(e.data.slug),
-        startDate: e.data.startDate,
-      },
+      url: absRoutes.event(e.data.slug),
+      name: e.data.title,
     })),
   },
 };
