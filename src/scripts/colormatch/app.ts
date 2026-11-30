@@ -1,9 +1,10 @@
 /**
- * app.ts — /resource/ai-video-color-match/ 的互動：放素材、選格、框選、前後對照、微調、下載 .cube
+ * app.ts — /resource/ai-video-color-match/ 的互動：放素材、選格、框選、前後對照、微調、下載 .cube 或套用好的影片／圖片
  *
  * 隱私：影片與圖片只在這個分頁裡。讀檔在 decode.ts（mp4box＋WebCodecs，或 <video> 退路），計算在
  * colormatch.worker.js，下載是本機 blob 網址；整條路上沒有 fetch、XHR、sendBeacon，也不送任何工具操作給 GA。
- * worker 在頁面載入時就建立；mp4box 在第一次放影片時才載入（動態 import，打包在站內）。
+ * worker 在頁面載入時就建立；mp4box 在第一次放影片時才載入、輸出影片的程式（export.ts＋Mediabunny）在按下「下載套用好的影片」時才載入
+ * （都是動態 import，打包在站內）。輸出影片只開電腦版 Chrome／Edge、30 秒以內（export-support.ts）。
  *
  * DOM 契約見頁面上的 data-cm-* 屬性；根元素的 data-state 是 empty / partial（只有一邊）/ ready（已算出 LUT）。
  * 框選：pairs[k] 是第 k+1 對，ref／tgt 各一個框（座標是 0–1 的比例），兩邊都框了才算數。
@@ -13,6 +14,7 @@
 import { DecodeError, openSource, sampleTimes, type Picture, type Source } from './decode';
 import { LUT_SIZE, toCube } from './color-core.js';
 import { ANALYSIS_SIDE, FRAMES_ALL, THUMB_EVERY } from './matcher.js';
+import { pickBitrate, videoExportSupport, type ExportSupport } from './export-support';
 
 export const MAX_PAIRS = 3;
 /** 目前這一格（框選與預覽）的長邊 */
@@ -82,6 +84,8 @@ class MatchWorker {
 
 interface Slot {
   src: Source | null;
+  /** 原始檔（輸出套用好的影片時要整支重讀） */
+  file: File | null;
   name: string;
   current: Picture | null;
   times: number[];      // 整支取樣的時間點（影片）
@@ -92,7 +96,7 @@ interface Slot {
   gen: number;
 }
 
-const emptySlot = (): Slot => ({ src: null, name: '', current: null, times: [], frames: 1, fps: 0, idx: 0, loading: false, gen: 0 });
+const emptySlot = (): Slot => ({ src: null, file: null, name: '', current: null, times: [], frames: 1, fps: 0, idx: 0, loading: false, gen: 0 });
 
 export function setupColorMatch(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
@@ -115,6 +119,12 @@ export function setupColorMatch(root: HTMLElement) {
   ) as Record<Key, HTMLInputElement>;
   const currentOnly = $<HTMLInputElement>('[data-cm-current-only]');
   const downloadBtn = $<HTMLButtonElement>('[data-cm-download]');
+  const exportBtn = $<HTMLButtonElement>('[data-cm-export]');
+  const exportNote = $('[data-cm-export-note]');
+  const exportProgress = $('[data-cm-export-progress]');
+  const exportBar = $('[data-cm-export-bar]');
+  const exportText = $('[data-cm-export-text]');
+  const exportCancel = $<HTMLButtonElement>('[data-cm-export-cancel]');
   const resetBtn = $<HTMLButtonElement>('[data-cm-reset]');
   const clearBoxesBtn = $<HTMLButtonElement>('[data-cm-clear-boxes]');
   const el = (side: Side) => ({
@@ -149,6 +159,10 @@ export function setupColorMatch(root: HTMLElement) {
     pickSide: 'ref' as Side,
     version: 0,
     boxSeq: 0,
+    /** 要對齊的那支能不能直接輸出（null：還在檢查） */
+    exportSupport: null as ExportSupport | null,
+    /** 輸出中：按「取消」時 abort */
+    exporting: null as AbortController | null,
   };
 
   /* ── 小工具 ─────────────────────────────────────────── */
@@ -196,6 +210,7 @@ export function setupColorMatch(root: HTMLElement) {
     currentOnly.disabled = !ready || !anyVideo;
     resetBtn.disabled = !ready;
     downloadBtn.disabled = !ready || !st.lut;
+    syncExport(ready);
     clearBoxesBtn.disabled = !st.pairs.length;
     $('[data-cm-remind]').hidden = !ready || completePairs() > 0;
     for (const b of $$<HTMLButtonElement>('[data-cm-view]')) {
@@ -665,7 +680,11 @@ export function setupColorMatch(root: HTMLElement) {
         [...frames.map((f) => f.data.buffer), copy.buffer],
       );
       st.slots[side].src?.close();
-      Object.assign(s, { src, name: file.name || '貼上的圖片', current, times, frames: count, fps, idx });
+      if (side === 'tgt') {
+        st.exporting?.abort();
+        checkExport(src, gen);
+      }
+      Object.assign(s, { src, file, name: file.name || '貼上的圖片', current, times, frames: count, fps, idx });
       src = null;
       drawPicture(E[side].canvas, current);
       E[side].name.textContent = s.name;
@@ -795,20 +814,148 @@ export function setupColorMatch(root: HTMLElement) {
     const base = ascii(st.slots.tgt.name);
     return `colormatch-${base || 'clip'}.cube`;
   }
-  function download() {
-    if (!st.lut) return;
-    showError('');
-    const title = `Color match ${ascii(st.slots.tgt.name) || 'B'} to ${ascii(st.slots.ref.name) || 'A'}`;
-    const blob = new Blob([toCube(st.lut, LUT_SIZE, title)], { type: 'text/plain' });
+  /** 在本機產生下載；一分鐘後放掉 blob 網址，Blob 才會被回收（連續輸出大影片時不會塞滿瀏覽器的 Blob 空間） */
+  function saveBlob(blob: Blob, name: string) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = cubeName();
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    say(`已下載「${a.download}」。套在 ${SIDE_LABEL.tgt} 的片段上。`);
+  }
+  function download() {
+    if (!st.lut) return;
+    showError('');
+    const title = `Color match ${ascii(st.slots.tgt.name) || 'B'} to ${ascii(st.slots.ref.name) || 'A'}`;
+    const name = cubeName();
+    saveBlob(new Blob([toCube(st.lut, LUT_SIZE, title)], { type: 'text/plain' }), name);
+    say(`已下載「${name}」。套在${SIDE_LABEL.tgt}的片段上。`);
+  }
+
+  /* ── 下載套用好的影片／圖片 ──────────────────────────────── */
+  const fmtMB = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
+  const fmtSec = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)} 分 ${Math.round(sec % 60)} 秒` : `${Math.max(1, Math.round(sec))} 秒`);
+
+  /** 要對齊的換了素材：重新檢查能不能直接輸出（影片要查瀏覽器與編碼器，非同步） */
+  function checkExport(src: Source, gen: number) {
+    st.exportSupport = null;
+    if (src.info.kind === 'image') {
+      st.exportSupport = { ok: true };
+      return;
+    }
+    videoExportSupport(src.info)
+      .catch(() => ({ ok: false, reason: '這個瀏覽器不能輸出影片' }))
+      .then((sup) => {
+        if (gen !== st.slots.tgt.gen) return;
+        st.exportSupport = sup;
+        syncControls();
+      });
+  }
+
+  function syncExport(ready: boolean) {
+    const t = st.slots.tgt;
+    const info = t.src?.info;
+    const image = info?.kind === 'image';
+    const sup = st.exportSupport;
+    exportBtn.textContent = image ? '下載套用好的圖片（PNG）' : '下載套用好的影片（MP4）';
+    exportBtn.disabled = !ready || !st.lut || !!st.exporting || !sup?.ok;
+    if (st.exporting) return; // 輸出中由進度列說明
+    let note = '不想自己套 LUT：直接下載已經套好顏色的 MP4，在剪輯軟體裡替換原本的片段就好。';
+    if (info && image) {
+      note = `完整解析度 ${fmtNum(info.width)} × ${fmtNum(info.height)} 的 PNG（無損），直接替換原本的圖片。`;
+    } else if (info && !sup) {
+      note = '檢查這個瀏覽器能不能直接輸出影片…';
+    } else if (info && sup && !sup.ok) {
+      note = `${sup.reason}，這支請改下載 LUT。`;
+    } else if (info && t.file) {
+      const srcBitrate = info.duration > 0 ? (t.file.size * 8) / info.duration : NaN;
+      const est = (pickBitrate(info.width & ~1, info.height & ~1, srcBitrate) * info.duration) / 8;
+      note = `直接下載已經套好顏色的 MP4（${fmtNum(info.width & ~1)} × ${fmtNum(info.height & ~1)}，最多約 ${fmtMB(est)}；原檔 ${fmtMB(t.file.size)}），在剪輯軟體裡替換原本的片段，不用再套 LUT。影片會重新壓縮一次，用高位元率，肉眼看不出差別；聲音原封不動。`;
+    }
+    exportNote.textContent = note;
+  }
+
+  function showProgress(done: number, total: number, text: string) {
+    const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    exportBar.style.setProperty('--done', `${pct}%`);
+    exportBar.setAttribute('aria-valuenow', String(pct));
+    exportText.textContent = text;
+  }
+
+  async function exportApplied() {
+    const t = st.slots.tgt;
+    if (!st.lut || !t.src || st.exporting) return;
+    showError('');
+    const lut = st.lut.slice(); // 按下去那一刻的 LUT；之後再調滑桿不影響這次輸出
+    const base = ascii(t.name) || 'clip';
+    if (t.src.info.kind === 'image') {
+      const { width, height } = t.src.info;
+      say('產生套用好的圖片…');
+      try {
+        const [pic] = await t.src.grab([0], { maxSide: Math.max(width, height) });
+        const copy = new Uint8ClampedArray(pic.data); // grab 的結果有快取，不能把它轉移走
+        const res = await worker.call(
+          { type: 'apply', lut: lut.buffer, N: LUT_SIZE, width: pic.width, height: pic.height, buffer: copy.buffer },
+          [lut.buffer, copy.buffer],
+        );
+        const r = res.result as unknown as { width: number; height: number; buffer: ArrayBuffer };
+        const c = document.createElement('canvas');
+        c.width = r.width;
+        c.height = r.height;
+        c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(r.buffer), r.width, r.height), 0, 0);
+        const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'));
+        if (!blob) throw new Error('瀏覽器沒辦法產生 PNG');
+        const name = `colormatch-${base}.png`;
+        saveBlob(blob, name);
+        say(`已下載「${name}」（${fmtMB(blob.size)}）。`);
+      } catch (e) {
+        say('');
+        showError(`產生圖片失敗：${(e as Error).message}`);
+      }
+      return;
+    }
+
+    const file = t.file;
+    if (!file) return;
+    const ac = new AbortController();
+    st.exporting = ac;
+    syncControls();
+    exportProgress.hidden = false;
+    showProgress(0, 1, '載入輸出程式…');
+    say('輸出套用好的影片（處理時請停在這個分頁）…');
+    const t0 = performance.now();
+    try {
+      const { exportVideo } = await import('./export');
+      if (ac.signal.aborted) throw new DOMException('aborted', 'AbortError');
+      const { blob, stats } = await exportVideo(file, {
+        lut,
+        N: LUT_SIZE,
+        signal: ac.signal,
+        onProgress: ({ done, total }) => {
+          const sec = (performance.now() - t0) / 1000;
+          const left = done >= 10 ? (sec / done) * (total - done) : NaN;
+          showProgress(done, total, `處理中 ${fmtNum(done)}／${fmtNum(total)} 格${Number.isFinite(left) ? `（約剩 ${fmtSec(left)}）` : ''}`);
+        },
+      });
+      showProgress(1, 1, '完成');
+      const name = `colormatch-${base}.mp4`;
+      saveBlob(blob, name);
+      say(`已下載「${name}」（${fmtMB(blob.size)}，${fmtNum(stats.frames)} 格，花了 ${fmtSec((performance.now() - t0) / 1000)}）。在剪輯軟體裡直接替換${SIDE_LABEL.tgt}的原片段，不用再套 LUT。`);
+    } catch (e) {
+      if (ac.signal.aborted) {
+        say('已取消輸出。');
+      } else {
+        say('');
+        const msg = (e as Error).message;
+        showError(/LUT/.test(msg) ? msg : `${msg}。也可以改下載 LUT，在剪輯軟體裡套用。`);
+      }
+    } finally {
+      if (st.exporting === ac) st.exporting = null;
+      exportProgress.hidden = true;
+      syncControls();
+    }
   }
 
   function reset() {
@@ -914,6 +1061,8 @@ export function setupColorMatch(root: HTMLElement) {
   currentOnly.addEventListener('change', () => recompute());
   resetBtn.addEventListener('click', reset);
   downloadBtn.addEventListener('click', download);
+  exportBtn.addEventListener('click', exportApplied);
+  exportCancel.addEventListener('click', () => st.exporting?.abort());
   clearBoxesBtn.addEventListener('click', () => {
     const had = completePairs() > 0;
     for (const p of st.pairs) {

@@ -3,6 +3,7 @@
  * /resource/ai-video-color-match/ — AI 影片色彩對齊（輸出 LUT）
  *
  * - 讀片：src/scripts/colormatch/decode.ts（mp4box＋WebCodecs 讀原始 YUV、yuv.js 轉 RGB；退路是 <video>＋canvas）
+ * - 下載套用好的影片：export.ts（Mediabunny＋WebCodecs，按下才載入）、frame-lut.js／frame.worker.js（逐格套 LUT）、export-support.ts（能不能用）
  * - 計算：color-core.js（演算法）＋ matcher.js（狀態與快取）＋ colormatch.worker.js（Web Worker）
  * - 互動：src/scripts/colormatch/app.ts。DOM 契約是下方的 data-cm-* 屬性
  * - 隱私：影片與圖片只在瀏覽器分頁裡處理，整條路上沒有任何網路請求；工具操作不送 GA（不要在工具的按鈕加 data-ga-cta）
@@ -10,7 +11,7 @@
  *   unsupported 是瀏覽器不支援 Worker
  * - 條目資訊（標題、摘要、上線／更新日、封面 alt）在 src/data/resources.mjs；封面 src/assets/resources/<slug>.jpg
  * - schema：WebPage（不用 WebApplication：沒有評分或評論時 Search Console 會列為無效項目）
- * - 設計與實測紀錄：docs/plans/2026-11-29-ai-video-color-match-design.md
+ * - 設計與實測紀錄：docs/plans/2026-11-29-ai-video-color-match-design.md、2026-11-30-color-match-video-export-design.md
  */
 import type { ImageMetadata } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -32,10 +33,10 @@ const MAX_PAIRS = 3;
 const THUMBS = FRAMES_ALL / 2;
 
 const title = resource.title;
-const seoTitle = 'AI 影片色彩對齊：讓不同模型的鏡頭顏色一致，下載 .cube LUT';
+const seoTitle = 'AI 影片色彩對齊：讓不同模型的鏡頭顏色一致，下載 LUT 或套好的影片';
 const description =
   '不同 AI 模型生成的鏡頭剪在一起，明暗、色偏、飽和常常對不上。把參考和要對齊的兩段影片或截圖放進瀏覽器，在兩邊各框一塊同樣的東西，' +
-  '算出 .cube LUT，在 CapCut 等剪輯軟體裡套用。全部在你的電腦上計算，影片不會上傳。';
+  '算出 .cube LUT 在 CapCut 等剪輯軟體裡套用，或直接下載套好顏色的影片。全部在你的電腦上計算，影片不會上傳。';
 
 const pageUrl = absRoutes.resource(SLUG);
 const breadcrumbs = [
@@ -56,7 +57,7 @@ const pageSchema = {
   dateModified: resource.updated,
   isPartOf: { '@id': `${SITE.url}/#website` },
   publisher: { '@id': `${SITE.url}/#organization` },
-  keywords: 'AI 影片色彩對齊, 顏色不一致, 色差, LUT, .cube, 調色, CapCut LUT, Seedance, Kling, Veo, 混用模型',
+  keywords: 'AI 影片色彩對齊, 顏色不一致, 色差, LUT, .cube, 調色, 套用 LUT, CapCut LUT, Seedance, Kling, Veo, 混用模型',
 };
 
 const SLOTS = [
@@ -85,7 +86,7 @@ const SLOTS = [
         <div class="rule-double"></div>
         <h1 class="page-title">{title}</h1>
         <p class="page-lead">
-          不同模型生成的鏡頭剪在一起，顏色常常對不上：一顆偏暖、一顆偏灰，亮度也不一樣。把「參考」和「要對齊的」兩段影片（或截圖）放進來，在兩邊各框一塊同樣的東西，工具會算出一個 .cube LUT，在 CapCut 等剪輯軟體裡套在要對齊的片段上，讓它的明暗、色偏和飽和接近參考。全部在你的瀏覽器裡計算，影片不會上傳。
+          不同模型生成的鏡頭剪在一起，顏色常常對不上：一顆偏暖、一顆偏灰，亮度也不一樣。把「參考」和「要對齊的」兩段影片（或截圖）放進來，在兩邊各框一塊同樣的東西，工具會算出一個 .cube LUT，讓要對齊的片段明暗、色偏和飽和接近參考：可以下載 LUT 在 CapCut 等剪輯軟體裡套用，也可以直接下載套好顏色的影片。全部在你的瀏覽器裡計算，影片不會上傳。
         </p>
         <p class="page-meta">在瀏覽器裡計算　影片不上傳　更新 {fmtDate(resource.updated)}</p>
       </header>
@@ -239,13 +240,25 @@ const SLOTS = [
 
               <fieldset class="group">
                 <legend class="group__legend">
-                  <span class="group__no">05</span><span class="group__title">下載 LUT</span>
+                  <span class="group__no">05</span><span class="group__title">下載</span>
                 </legend>
-                <button type="button" class="btn btn--accent cm__download" data-cm-download disabled>下載 .cube</button>
+                <p class="cm__remind" data-cm-remind hidden>還沒有框選：目前的結果只是整張畫面的保守估計，通常只修掉一小部分。建議先在兩邊各框一塊同樣的東西再下載。</p>
+                <button type="button" class="btn btn--accent cm__download" data-cm-download disabled>下載 LUT（.cube）</button>
                 <p class="cm__save-note">
-                  存成「<span data-cm-save-name>colormatch.cube</span>」（33×33×33）。套在<strong>要對齊的</strong>片段上，用法見下方〈<a href="#capcut">在剪輯軟體裡套用</a>〉。檔案在這台電腦上產生，不經過網路。
+                  存成「<span data-cm-save-name>colormatch.cube</span>」（33×33×33），在剪輯軟體裡套在<strong>要對齊的</strong>片段上，用法見下方〈<a href="#capcut">在剪輯軟體裡套用</a>〉。之後還要調色、片段很長，或在意畫質時用這個。
                 </p>
-                <p class="cm__remind" data-cm-remind hidden>還沒有框選：這個 LUT 只是整張畫面的保守估計，通常只修掉一小部分。建議先在兩邊各框一塊同樣的東西再下載。</p>
+                <div class="cm__export">
+                  <button type="button" class="btn cm__download" data-cm-export disabled>下載套用好的影片</button>
+                  <p class="cm__save-note" data-cm-export-note>不想自己套 LUT：直接下載已經套好顏色的 MP4，在剪輯軟體裡替換原本的片段就好。</p>
+                  <div class="cm__progress" data-cm-export-progress hidden>
+                    <div class="cm__bar" role="progressbar" aria-label="輸出進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-cm-export-bar></div>
+                    <p class="cm__progress-text">
+                      <span data-cm-export-text>準備中…</span>
+                      <button type="button" class="dn-text-btn" data-cm-export-cancel>取消</button>
+                    </p>
+                  </div>
+                </div>
+                <p class="cm__save-note cm__save-note--small">檔案都在這台電腦上產生，不經過網路。</p>
               </fieldset>
 
               <p class="cm__status" data-cm-status></p>
@@ -329,10 +342,10 @@ const SLOTS = [
         </div>
         <div class="notes__body">
           <p class="notes__text">
-            影片和圖片從讀進來、計算、到下載 LUT，全程只在這個瀏覽器分頁裡：讀檔是瀏覽器在本機解碼，計算在背景執行緒（Web Worker），按「下載」是瀏覽器在本機產生檔案。網頁裡沒有任何上傳素材的程式，本站的伺服器也只放靜態網頁，收不到你的檔案。
+            影片和圖片從讀進來、計算、到下載，全程只在這個瀏覽器分頁裡：讀檔是瀏覽器在本機解碼，計算在背景執行緒（Web Worker），「下載套用好的影片」也是在本機重新編碼、封裝，按「下載」是瀏覽器在本機產生檔案。網頁裡沒有任何上傳素材的程式，本站的伺服器也只放靜態網頁，收不到你的檔案。
           </p>
           <p class="notes__text">
-            想自己驗證：頁面載完之後關掉 Wi-Fi 或拔掉網路線，放素材、框選、下載照樣能用。也可以打開瀏覽器的開發者工具，在「網路」分頁裡看，這些操作都不會產生新的連線。唯一可能出現的是本站的流量統計（Google Analytics），它只記錄瀏覽和捲動，不含檔案、檔名或你調的設定。
+            想自己驗證：頁面載完、按過一次「下載套用好的影片」（第一次會從本站載入輸出用的程式）之後，關掉 Wi-Fi 或拔掉網路線，放素材、框選、下載照樣能用。也可以打開瀏覽器的開發者工具，在「網路」分頁裡看，這些操作都不會產生新的連線。唯一可能出現的是本站的流量統計（Google Analytics），它只記錄瀏覽和捲動，不含檔案、檔名或你調的設定。
           </p>
         </div>
       </section>
@@ -357,6 +370,9 @@ const SLOTS = [
               <strong>結果是近似值</strong>：兩段內容不同，沒有標準答案。請用「前後分割」和下面的縮圖確認整支都合理，再用滑桿調力道。
             </li>
             <li>
+              <strong>下載套用好的影片</strong>：目前只支援電腦版的 Chrome 和 Edge，片段最長 30 秒（剪好的單顆鏡頭）。影片會用 H.264 重新壓縮一次，位元率約原檔 3 倍，和「原檔套 LUT」的理論值平均只差不到 1 ΔE，但檔案會比原檔大；之後還要調色或在意畫質，請用 LUT。輸出的影片一律標成 BT.709，聲音原封不動、和畫面對齊。在我們的測試電腦上，處理時間約是片段長度的五分之一（720p）到一半（1080p），電腦較慢時會更久；處理時請停在這個分頁。
+            </li>
+            <li>
               <strong>瀏覽器</strong>：在 Chrome、Edge 與 Safari 測過；Firefox 還沒測。手機也能用，但框選在大螢幕上比較好操作。
             </li>
           </ul>
@@ -369,6 +385,9 @@ const SLOTS = [
           <h2 id="capcut-title" class="section-eyebrow">在剪輯軟體裡套用</h2>
         </div>
         <div class="notes__body">
+          <p class="notes__text">
+            用「下載套用好的影片」時，把下載的 MP4 拖進剪輯軟體、替換原本的片段就好，不用再套 LUT。下面是下載 LUT 時的套法。
+          </p>
           <p class="notes__text">
             LUT 要套在<strong>要對齊的</strong>那段（B）上，而且要放在其他調色之前：先套 LUT，再視需要微調亮度或加濾鏡。其他調整已經做過的，請先回到預設再算一次，否則工具量到的是調整前的顏色。
           </p>
@@ -1242,6 +1261,47 @@ const SLOTS = [
     line-height: 1.7;
     color: var(--ink-soft);
     overflow-wrap: anywhere;
+  }
+  .cm__save-note--small {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+  .cm__export {
+    margin-top: 20px;
+    padding-top: 4px;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .cm__progress {
+    margin-top: 12px;
+  }
+  .cm__progress[hidden] {
+    display: none;
+  }
+  .cm__bar {
+    --done: 0%;
+    height: 6px;
+    background: var(--paper-alt);
+    border: 1px solid var(--rule-strong);
+    overflow: hidden;
+  }
+  .cm__bar::before {
+    content: '';
+    display: block;
+    width: var(--done);
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s linear;
+  }
+  .cm__progress-text {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
   }
   .cm__remind {
     margin-top: 12px;

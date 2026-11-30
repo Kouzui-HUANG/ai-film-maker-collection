@@ -258,3 +258,7 @@
 - **片段**：已完成（P1～P3 用使用者本機的 141 支 AI 影片，不進 git；真實 6 組在第十四節）。
 - **CapCut／剪映**：已完成（剪映专业版 11.8.0，三次匯出，見第十四節）。
 - **P4 上線**：使用者同意後，把 `src/data/resources.mjs` 的 published／updated 改成上線日，再 commit、push。
+
+## 十六、後續
+
+- **下載套用好的影片**（2026-11-30 規劃）：在「05 下載」加 MP4 輸出，設計在 `2026-11-30-color-match-video-export-design.md`。

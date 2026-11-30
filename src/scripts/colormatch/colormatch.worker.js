@@ -11,10 +11,12 @@
  *     { id, type: 'box', side, boxId, box }        畫了一個框：用目前這一格取樣並快取（之後換格不影響）
  *     { id, type: 'unbox', side, boxId }
  *     { id, type: 'match', mode, pairs, strength, thumbs }  算參數、烘焙 LUT、套到預覽
+ *     { id, type: 'apply', lut, N, width, height, buffer }  把指定的 LUT 套在一張 RGBA 上（下載套用好的圖片）
  * 回：{ id, ok: true, ms?, result? } 或 { id, ok: false, error }
  *     result：matcher.match() 的結果；lut、預覽與縮圖的像素以 ArrayBuffer 轉移
  */
 import { createMatcher, lutChecksum } from './matcher.js';
+import { applyLutToPixels } from './color-core.js';
 
 const matcher = createMatcher();
 const frameOf = (f) => ({ width: f.width, height: f.height, data: new Uint8ClampedArray(f.buffer) });
@@ -46,6 +48,11 @@ self.onmessage = (e) => {
     if (type === 'clear') {
       matcher.clear(msg.side);
       self.postMessage({ id, ok: true });
+      return;
+    }
+    if (type === 'apply') {
+      const out = applyLutToPixels(new Uint8ClampedArray(msg.buffer), 4, new Float32Array(msg.lut), msg.N);
+      self.postMessage({ id, ok: true, result: { width: msg.width, height: msg.height, buffer: out.buffer } }, [out.buffer]);
       return;
     }
     if (type === 'match') {

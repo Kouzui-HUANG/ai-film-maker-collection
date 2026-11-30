@@ -27,8 +27,12 @@
 | `src/scripts/colormatch/matcher.js` | 色彩對齊的工作狀態 `createMatcher()`：`setSource(side, frames, current)` / `setCurrent` / `match({ mode, pairs, strength, thumbs })`（回傳 LUT、預覽、縮圖、每一對的色塊、白話摘要的數字）；整支取樣 `FRAMES_ALL` 格、每格長邊 `ANALYSIS_SIDE`；`lutChecksum`。純邏輯，Node 可 import |
 | `src/scripts/colormatch/yuv.js` | YUV → RGB（輸出解析度＝色度平面；矩陣 709／601／2020，limited／full，8～12 bit）、H.264 SPS 的 VUI 色彩標記解析、沒標示時的預設（不論解析度一律 709、limited，照 CapCut／剪映的實測）、Safari 範圍擴張的還原 `unexpandLuts`。純函式 |
 | `src/scripts/colormatch/decode.ts` | `openSource(file)` 回傳 `{ info, grab(times, { maxSide }), close() }`：影片走 mp4box（動態 import）＋WebCodecs，矩陣看 SPS／`colr`、不看解碼器回報的值；不行時退回 `<video>`＋canvas（`info.path` 與 `warnings` 會寫明）；圖片先拿掉 ICC 再解碼。逾時與看門狗避免背景分頁卡住 |
-| `src/scripts/colormatch/colormatch.worker.js` | 在 Web Worker 裡跑 matcher（訊息 `source` / `current` / `box` / `unbox` / `clear` / `match`；框選在畫框當下取樣快取）；頁面載入時建立 |
-| `src/scripts/colormatch/app.ts` | `/resource/ai-video-color-match/` 的互動 `setupColorMatch(root)`：兩邊放素材（選檔／拖曳／貼上）、時間軸選格、框選（最多 `MAX_PAIRS` 對）、原始／套用後／前後分割、強度滑桿（`DEFAULTS`）、縮圖、下載 .cube；DOM 契約是頁面上的 `data-cm-*`，根元素 `data-checksum` 是目前 LUT 的 checksum（測試用）。**不得有任何網路請求，也不送工具操作給 GA** |
+| `src/scripts/colormatch/colormatch.worker.js` | 在 Web Worker 裡跑 matcher（訊息 `source` / `current` / `box` / `unbox` / `clear` / `match`；框選在畫框當下取樣快取）；`apply` 把指定 LUT 套在一張 RGBA 上（下載套用好的圖片）；頁面載入時建立 |
+| `src/scripts/colormatch/frame-lut.js` | 「下載套用好的影片」的逐格處理 `lutFrame(planes, color, lut, N)`：來源 YUV（I420／NV12／I422／I444、8～12 bit、RGBA）依矩陣與範圍轉 RGB、四面體查 LUT、轉成 BT.709 limited I420（2×2 色度取平均，奇數寬高裁成偶數）。純函式，Node 可 import |
+| `src/scripts/colormatch/frame.worker.js` | 執行緒池成員，包一層 `frame-lut.js`（訊息 `lut` / `frame`） |
+| `src/scripts/colormatch/export-support.ts` | 能不能直接輸出影片 `videoExportSupport(info)`（只開電腦版 Chromium、30 秒 `MAX_EXPORT_SECONDS`、WebCodecs 讀片、編碼器支援）、`pickBitrate`、`avcCodecString`。不載入 Mediabunny |
+| `src/scripts/colormatch/export.ts` | `exportVideo(file, { lut, N, workers?, bitrate?, onProgress?, signal? })` → `{ blob, stats }`：Mediabunny 拆封裝 → WebCodecs 解碼 → 執行緒池 → H.264 編碼（標 BT.709）→ Mediabunny 寫標準 MP4，聲音原封不動。依賴 `mediabunny`，要動態 import。**不得有任何網路請求** |
+| `src/scripts/colormatch/app.ts` | `/resource/ai-video-color-match/` 的互動 `setupColorMatch(root)`：兩邊放素材（選檔／拖曳／貼上）、時間軸選格、框選（最多 `MAX_PAIRS` 對）、原始／套用後／前後分割、強度滑桿（`DEFAULTS`）、縮圖、下載 .cube、下載套用好的影片（動態 import `export.ts`，進度與取消）或圖片（PNG，worker 的 `apply`）；DOM 契約是頁面上的 `data-cm-*`，根元素 `data-checksum` 是目前 LUT 的 checksum（測試用）。**不得有任何網路請求，也不送工具操作給 GA** |
 | `src/content.config.ts` | 四個 collection 的 schema（creators / works / posts / events） |
 | `src/layouts/BaseLayout.astro` | 報頭、nav、footer、Organization + WebSite + BreadcrumbList schema 引擎 |
 | `src/components/Analytics.astro` | GA4（`SITE.gaId` 空則不載） |
@@ -144,7 +148,7 @@ d.creatorById / d.workById / d.postByUrlSlug / d.eventById
 | **static** | `src/pages/about.astro`、`src/pages/contact.astro`、`src/pages/privacy.astro`、`src/pages/404.astro`、`src/pages/sitemap.astro`、`src/pages/rss.xml.js` |
 | **scripts** | `scripts/new-work.mjs`、`scripts/check-integrity.mjs`、`.github/workflows/deploy.yml`、`README.md` |
 | **home+index**（第二階段，等前四位完成） | `src/pages/index.astro`、`src/pages/tool/[slug].astro`、`src/pages/genre/[slug].astro` |
-| **resources**（2026-11-25 新增） | `src/pages/resources/index.astro`、`src/pages/resource/<slug>.astro`（每個工具一頁手寫）、`src/components/CalcField.astro`、`src/data/resources.mjs`、`src/data/cost-calculator.ts`、`src/scripts/denoise/*`（AI 圖片降噪）、`src/scripts/colormatch/*`（AI 影片色彩對齊；依賴 `mp4box`）、`src/assets/resources/<slug>.jpg`（1600×900 封面） |
+| **resources**（2026-11-25 新增） | `src/pages/resources/index.astro`、`src/pages/resource/<slug>.astro`（每個工具一頁手寫）、`src/components/CalcField.astro`、`src/data/resources.mjs`、`src/data/cost-calculator.ts`、`src/scripts/denoise/*`（AI 圖片降噪）、`src/scripts/colormatch/*`（AI 影片色彩對齊；依賴 `mp4box`、`mediabunny`）、`src/assets/resources/<slug>.jpg`（1600×900 封面） |
 
 ## 6. Schema（JSON-LD）對照
 
