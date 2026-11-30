@@ -11,6 +11,7 @@
 export const RESOURCE_KIND_LABEL = {
   calculator: '試算器',
   image: '影像工具',
+  video: '影片工具',
 };
 
 /**
@@ -30,6 +31,18 @@ export const RESOURCE_KIND_LABEL = {
 
 /** @type {Resource[]} 新的放最前面 */
 export const RESOURCES = [
+  {
+    slug: 'ai-video-color-match',
+    kind: 'video',
+    title: 'AI 影片色彩對齊（輸出 LUT）',
+    excerpt:
+      '不同模型生成的鏡頭剪在一起顏色對不上時，把參考和要對齊的兩段影片或截圖放進瀏覽器，在兩邊各框一塊同樣的東西，算出 .cube LUT，在 CapCut 等剪輯軟體裡套用。全部在你的電腦上計算，影片不會上傳。',
+    coverAlt:
+      '深褐底上兩個合成畫面：左邊是暖色調的參考，灰牆上有一個標著 1 的黃色框；右邊是內容不同的要對齊畫面，一條白線把橫跨中間的灰牆分成兩半，左半偏冷偏灰是原始，右半套用 LUT 後變得和參考一樣暖，牆上同樣有 1 號框；下方標著參考、原始、套用後',
+    published: '2026-11-30',
+    updated: '2026-11-30',
+    cta: '開啟色彩對齊工具',
+  },
   {
     slug: 'ai-image-denoise',
     kind: 'image',

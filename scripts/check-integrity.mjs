@@ -16,6 +16,9 @@
  *     events    檔名 ≠ slug、kind 不合法、startDate / endDate / deadline 沒加引號、封面不存在、officialUrl 不是 http(s)、
  *               country 不是 ISO 3166-1 兩碼、currency 不是 ISO 4217 三碼
  *
+ *     工具      src/scripts/denoise、src/scripts/colormatch 的程式碼（去掉註解後）出現 fetch、XHR、sendBeacon、WebSocket、
+ *               importScripts 或外部網址；兩個工具頁出現 data-ga-cta（頁面承諾檔案不上傳、工具操作不送統計）
+ *
  *   警告（exit 0）
  *     工具標籤在該條目內文找不到（防誤植）、同一支影片收在多部作品、press 連結重複、headline 一部都沒有、
  *     posts 資料夾名 ≠ urlSlug、endDate < startDate、deadline > startDate、海外活動 fee 有金額卻沒填 currency、
@@ -579,6 +582,69 @@ for (const file of listMd(DIR.events)) {
   if (data.currency !== undefined && !/^[A-Z]{3}$/.test(String(data.currency))) err(where, `currency「${data.currency}」須為 ISO 4217 三碼大寫（如 USD）`);
   if (data.country !== undefined && data.country !== 'TW' && data.currency === undefined && /\d/.test(String(data.fee ?? ''))) {
     warn(where, `海外活動（country: ${data.country}）的 fee 含金額但沒填 currency，Event schema 會標成 TWD`);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   瀏覽器端工具：檔案不會上傳
+   頁面寫著「圖片／影片不會上傳、工具操作不送統計」，這裡把承諾變成檢查：
+   工具資料夾的程式碼（去掉註解後）不得有網路請求或外部網址，工具頁不得有 data-ga-cta
+   ═══════════════════════════════════════════════════════════════ */
+const PRIVATE_TOOLS = [
+  { dir: join(ROOT, 'src', 'scripts', 'denoise'), page: join(ROOT, 'src', 'pages', 'resource', 'ai-image-denoise.astro') },
+  { dir: join(ROOT, 'src', 'scripts', 'colormatch'), page: join(ROOT, 'src', 'pages', 'resource', 'ai-video-color-match.astro') },
+];
+const NETWORK_PATTERNS = [
+  [/\bfetch\s*\(/, 'fetch('],
+  [/XMLHttpRequest/, 'XMLHttpRequest'],
+  [/sendBeacon/, 'sendBeacon'],
+  [/\bWebSocket\b/, 'WebSocket'],
+  [/\bEventSource\b/, 'EventSource'],
+  [/importScripts\s*\(/, 'importScripts('],
+  [/https?:\/\//, '外部網址'],
+];
+/** 去掉 // 與 /* *\/ 註解，字串內容保留（網址寫在字串裡也要抓到） */
+function stripComments(src) {
+  let out = '';
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    const n = src[i + 1];
+    if (c === '/' && n === '/') {
+      while (i < src.length && src[i] !== '\n') i++;
+      out += '\n';
+    } else if (c === '/' && n === '*') {
+      i += 2;
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
+        if (src[i] === '\n') out += '\n';
+        i++;
+      }
+      i++;
+    } else if (c === "'" || c === '"' || c === '`') {
+      out += c;
+      for (i++; i < src.length && src[i] !== c; i++) {
+        out += src[i];
+        if (src[i] === '\\') out += src[++i] ?? '';
+      }
+      out += c;
+    } else out += c;
+  }
+  return out;
+}
+for (const tool of PRIVATE_TOOLS) {
+  if (!existsSync(tool.dir)) continue;
+  for (const name of readdirSync(tool.dir)) {
+    if (!/\.(m?js|ts)$/.test(name)) continue;
+    const rel = `src/scripts/${basename(tool.dir)}/${name}`;
+    const lines = stripComments(readFileSync(join(tool.dir, name), 'utf-8')).split('\n');
+    lines.forEach((line, i) => {
+      for (const [re, label] of NETWORK_PATTERNS) {
+        if (re.test(line)) err(`${rel}:${i + 1}`, `出現 ${label}：這個工具承諾檔案不會離開瀏覽器，不能有網路請求或外部網址`);
+      }
+    });
+  }
+  // 只看標籤裡的屬性（頁首註解提到 data-ga-cta 不算）
+  if (existsSync(tool.page) && /<[^>]*\sdata-ga-cta\b[^>]*>/.test(readFileSync(tool.page, 'utf-8'))) {
+    err(`src/pages/resource/${basename(tool.page)}`, '工具頁不能有 data-ga-cta：頁面承諾工具操作不送統計');
   }
 }
 

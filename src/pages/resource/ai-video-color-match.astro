@@ -1,0 +1,1400 @@
+---
+/**
+ * /resource/ai-video-color-match/ — AI 影片色彩對齊（輸出 LUT）
+ *
+ * - 讀片：src/scripts/colormatch/decode.ts（mp4box＋WebCodecs 讀原始 YUV、yuv.js 轉 RGB；退路是 <video>＋canvas）
+ * - 計算：color-core.js（演算法）＋ matcher.js（狀態與快取）＋ colormatch.worker.js（Web Worker）
+ * - 互動：src/scripts/colormatch/app.ts。DOM 契約是下方的 data-cm-* 屬性
+ * - 隱私：影片與圖片只在瀏覽器分頁裡處理，整條路上沒有任何網路請求；工具操作不送 GA（不要在工具的按鈕加 data-ga-cta）
+ * - 根元素 data-state：init（JS 還沒接手）→ empty（兩邊都沒有）→ partial（只有一邊）→ ready（兩邊都有、已算出 LUT）；
+ *   unsupported 是瀏覽器不支援 Worker
+ * - 條目資訊（標題、摘要、上線／更新日、封面 alt）在 src/data/resources.mjs；封面 src/assets/resources/<slug>.jpg
+ * - schema：WebPage（不用 WebApplication：沒有評分或評論時 Search Console 會列為無效項目）
+ * - 設計與實測紀錄：docs/plans/2026-11-29-ai-video-color-match-design.md
+ */
+import type { ImageMetadata } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE, routes, absRoutes, absAsset } from '../../data/site';
+import { fmtDate } from '../../data/events';
+import { RESOURCES } from '../../data/resources.mjs';
+import { FRAMES_ALL } from '../../scripts/colormatch/matcher.js';
+
+const SLUG = 'ai-video-color-match';
+const resource = RESOURCES.find((r) => r.slug === SLUG);
+if (!resource) throw new Error(`src/data/resources.mjs 缺少「${SLUG}」`);
+
+const covers = import.meta.glob<{ default: ImageMetadata }>('../../assets/resources/*.jpg', { eager: true });
+const cover = covers[`../../assets/resources/${SLUG}.jpg`]?.default;
+if (!cover) throw new Error(`缺封面：src/assets/resources/${SLUG}.jpg`);
+
+/* app.ts 的上限；改了要兩邊一起改 */
+const MAX_PAIRS = 3;
+const THUMBS = FRAMES_ALL / 2;
+
+const title = resource.title;
+const seoTitle = 'AI 影片色彩對齊：讓不同模型的鏡頭顏色一致，下載 .cube LUT';
+const description =
+  '不同 AI 模型生成的鏡頭剪在一起，明暗、色偏、飽和常常對不上。把參考和要對齊的兩段影片或截圖放進瀏覽器，在兩邊各框一塊同樣的東西，' +
+  '算出 .cube LUT，在 CapCut 等剪輯軟體裡套用。全部在你的電腦上計算，影片不會上傳。';
+
+const pageUrl = absRoutes.resource(SLUG);
+const breadcrumbs = [
+  { name: '工具資源', item: absRoutes.resources() },
+  { name: title, item: pageUrl },
+];
+
+const pageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': pageUrl,
+  url: pageUrl,
+  name: title,
+  description,
+  inLanguage: 'zh-Hant-TW',
+  image: absAsset(cover.src),
+  datePublished: resource.published,
+  dateModified: resource.updated,
+  isPartOf: { '@id': `${SITE.url}/#website` },
+  publisher: { '@id': `${SITE.url}/#organization` },
+  keywords: 'AI 影片色彩對齊, 顏色不一致, 色差, LUT, .cube, 調色, CapCut LUT, Seedance, Kling, Veo, 混用模型',
+};
+
+const SLOTS = [
+  { side: 'ref', no: 'A', label: '參考', sub: '要變成這樣', drop: '把參考的影片或圖片拖到這裡' },
+  { side: 'tgt', no: 'B', label: '要對齊的', sub: '套上 LUT 的片段', drop: '把要對齊的影片或圖片拖到這裡' },
+] as const;
+---
+
+<BaseLayout
+  title={title}
+  seoTitle={seoTitle}
+  description={description}
+  ogImage={cover.src}
+  schemas={[pageSchema]}
+  breadcrumbs={breadcrumbs}
+>
+  <div class="page">
+    <div class="page-inner page-inner--wide">
+      <nav class="crumbs" aria-label="麵包屑">
+        <a href={routes.home()}>首頁</a><span aria-hidden="true">／</span>
+        <a href={routes.resources()}>工具資源</a><span aria-hidden="true">／</span>
+        <span aria-current="page">{title}</span>
+      </nav>
+
+      <header class="page-head">
+        <div class="rule-double"></div>
+        <h1 class="page-title">{title}</h1>
+        <p class="page-lead">
+          不同模型生成的鏡頭剪在一起，顏色常常對不上：一顆偏暖、一顆偏灰，亮度也不一樣。把「參考」和「要對齊的」兩段影片（或截圖）放進來，在兩邊各框一塊同樣的東西，工具會算出一個 .cube LUT，在 CapCut 等剪輯軟體裡套在要對齊的片段上，讓它的明暗、色偏和飽和接近參考。全部在你的瀏覽器裡計算，影片不會上傳。
+        </p>
+        <p class="page-meta">在瀏覽器裡計算　影片不上傳　更新 {fmtDate(resource.updated)}</p>
+      </header>
+
+      <section class="cm" data-colormatch data-state="init" aria-labelledby="cm-title">
+        <h2 id="cm-title" class="visually-hidden">色彩對齊工具</h2>
+
+        <noscript>
+          <p class="cm__notice">這個工具需要 JavaScript：讀片、計算和下載都在你的瀏覽器裡執行。請開啟 JavaScript 後重新整理。下方的說明不需要 JavaScript 也能閱讀。</p>
+        </noscript>
+        <p class="cm__notice cm__notice--unsupported">這個瀏覽器不支援背景計算（Web Worker），沒辦法執行。請改用最新版的 Chrome、Edge 或 Safari。</p>
+
+        <input class="visually-hidden" type="file" accept="video/*,image/*,.mp4,.mov,.m4v" tabindex="-1" aria-hidden="true" data-cm-file />
+
+        <div class="cm__body">
+          <!-- 01 兩邊的素材 ─────────────────────────── -->
+          <div class="cm__step-head">
+            <span class="cm__step-no">01</span><span class="cm__step-title">放入兩段素材</span>
+            <span class="cm__step-note">影片取樣整支 {FRAMES_ALL} 格；圖片、截圖也可以</span>
+          </div>
+          <div class="cm__slots">
+            {SLOTS.map((s) => (
+              <div class="slot" data-cm-slot={s.side} aria-label={`${s.label}（${s.sub}）`} role="group">
+                <div class="slot__head">
+                  <span class="slot__no" aria-hidden="true">{s.no}</span>
+                  <span class="slot__label">{s.label}</span>
+                  <span class="slot__sub">{s.sub}</span>
+                  <button type="button" class="slot__pick dn-text-btn" data-cm-pick={s.side}>換一個</button>
+                </div>
+                <div class="slot__viewer" data-cm-viewer={s.side}>
+                  <div class="slot__drop" data-cm-drop={s.side}>
+                    <p class="slot__drop-title">
+                      <span class="cm__fine">{s.drop}</span><span class="cm__coarse">選一段影片或一張圖片</span>
+                    </p>
+                    <button type="button" class="btn" data-cm-pick={s.side}>選擇檔案</button>
+                    <p class="slot__drop-note">MP4、MOV（H.264／HEVC）或 PNG、JPEG、WebP</p>
+                  </div>
+                  <div class="slot__wrap" data-cm-wrap={s.side}>
+                    <canvas class="slot__canvas" data-cm-canvas={`${s.side}-orig`} aria-label={`${s.label}的畫面`}></canvas>
+                    {s.side === 'tgt' && <canvas class="slot__canvas slot__canvas--after" data-cm-canvas="tgt-after" aria-label="套用 LUT 後的畫面" hidden></canvas>}
+                    {s.side === 'tgt' && (
+                      <div class="slot__split" data-cm-split hidden>
+                        <span class="slot__split-line"></span>
+                        <span class="slot__split-tag slot__split-tag--l">原始</span>
+                        <span class="slot__split-tag slot__split-tag--r">套用後</span>
+                      </div>
+                    )}
+                    <div class="slot__boxes" data-cm-boxes={s.side}></div>
+                  </div>
+                  <p class="slot__busy" aria-hidden="true"><span class="cm__spin"></span><span data-cm-busy-text={s.side}>讀取中</span></p>
+                </div>
+                <div class="slot__foot">
+                  <p class="slot__file"><span class="slot__name" data-cm-name={s.side}></span><span class="slot__meta" data-cm-meta={s.side}></span></p>
+                  <div class="slot__time" data-cm-timebar={s.side} hidden>
+                    <input
+                      class="slot__range"
+                      type="range"
+                      min="0"
+                      max="0"
+                      step="1"
+                      value="0"
+                      autocomplete="off"
+                      aria-label={`${s.label}：選要框選的那一格`}
+                      data-cm-time={s.side}
+                    />
+                    <span class="slot__time-text" data-cm-time-text={s.side}></span>
+                  </div>
+                  {s.side === 'tgt' && (
+                    <div class="slot__views" role="group" aria-label="要對齊的畫面顯示" data-cm-views>
+                      <button type="button" class="cm__seg" data-cm-view="orig" aria-pressed="false">原始</button>
+                      <button type="button" class="cm__seg" data-cm-view="after" aria-pressed="true">套用後</button>
+                      <button type="button" class="cm__seg" data-cm-view="split" aria-pressed="false">前後分割</button>
+                    </div>
+                  )}
+                  <p class="slot__warn" data-cm-warn={s.side} hidden></p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <!-- 02 框選 ─────────────────────────────── -->
+          <section class="boxbar" aria-labelledby="cm-box-title" data-cm-boxbar>
+            <div class="cm__step-head">
+              <span class="cm__step-no">02</span><h3 class="cm__step-title" id="cm-box-title">在兩邊各框一塊同樣的東西</h3>
+              <button type="button" class="dn-text-btn boxbar__clear" data-cm-clear-boxes disabled>清除框選</button>
+            </div>
+            <p class="boxbar__lead" data-cm-box-hint>
+              在畫面上拖曳就能框。左右各框一塊<strong>同一種東西</strong>：白襯衫對白襯衫、皮膚對皮膚、灰牆對灰牆、柏油路對柏油路。最多 {MAX_PAIRS} 對，框越多種亮度越準。
+            </p>
+            <ol class="pairs" data-cm-pairs></ol>
+          </section>
+
+          <div class="cm__grid">
+            <!-- 03 結果 ─────────────────────────────── -->
+            <section class="result" aria-labelledby="cm-result-title">
+              <div class="cm__step-head">
+                <span class="cm__step-no">03</span><h3 class="cm__step-title" id="cm-result-title">結果</h3>
+              </div>
+              <p class="result__basis" data-cm-basis data-basis="">兩邊都放好之後，會先用整張畫面算出保守的結果。</p>
+              <ul class="result__summary" data-cm-summary></ul>
+              <div class="result__thumbs" data-cm-thumbs-box hidden>
+                <p class="result__thumbs-title">套用後的整支片段（平均取 {THUMBS} 格，點一格可以跳過去）</p>
+                <div class="result__thumbs-grid" data-cm-thumbs></div>
+              </div>
+            </section>
+
+            <!-- 04 微調與下載 ─────────────────────────── -->
+            <aside class="cm__panel" aria-label="微調與下載">
+              <fieldset class="group">
+                <legend class="group__legend">
+                  <button type="button" class="dn-text-btn cm__reset" data-cm-reset disabled>回到預設</button>
+                  <span class="group__no">04</span><span class="group__title">微調</span>
+                </legend>
+                {[
+                  { key: 'total', label: '總強度', note: '整個 LUT 的力道。100% 是完全照算出來的結果，0% 是不調整。' },
+                  { key: 'tone', label: '明暗對比', note: '亮度曲線：黑位、中間調、亮部與對比。' },
+                  { key: 'cast', label: '色偏', note: '暗部、中間調、亮部各自往參考的顏色拉（類似調色軟體的三個色輪）。' },
+                  { key: 'sat', label: '飽和度', note: '整體鮮豔程度，最鮮豔的顏色會柔和收尾，不會溢出。' },
+                ].map((f) => (
+                  <div class:list={['field', f.key === 'total' && 'field--total']}>
+                    <div class="field__head">
+                      <label class="field__label" for={`cm-${f.key}`}>{f.label}</label>
+                      <output class="field__value" for={`cm-${f.key}`} data-cm-out={f.key}>100%</output>
+                    </div>
+                    <input
+                      id={`cm-${f.key}`}
+                      class="field__range"
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="5"
+                      value="100"
+                      autocomplete="off"
+                      aria-describedby={`cm-${f.key}-note`}
+                      data-cm-strength={f.key}
+                      disabled
+                      style="--fill: 100%"
+                    />
+                    <p class="field__note" id={`cm-${f.key}-note`}>{f.note}</p>
+                  </div>
+                ))}
+                <label class="switch">
+                  <input class="switch__input" type="checkbox" role="switch" data-cm-current-only disabled />
+                  <span class="switch__track" aria-hidden="true"><span class="switch__knob"></span></span>
+                  <span class="switch__text">
+                    <span class="switch__label">整張畫面只用目前這一格</span>
+                    <span class="switch__note">預設用整支 {FRAMES_ALL} 格的統計；鏡頭中途換景時可以打開。框選一律用目前這一格。</span>
+                  </span>
+                </label>
+              </fieldset>
+
+              <fieldset class="group">
+                <legend class="group__legend">
+                  <span class="group__no">05</span><span class="group__title">下載 LUT</span>
+                </legend>
+                <button type="button" class="btn btn--accent cm__download" data-cm-download disabled>下載 .cube</button>
+                <p class="cm__save-note">
+                  存成「<span data-cm-save-name>colormatch.cube</span>」（33×33×33）。套在<strong>要對齊的</strong>片段上，用法見下方〈<a href="#capcut">在剪輯軟體裡套用</a>〉。檔案在這台電腦上產生，不經過網路。
+                </p>
+                <p class="cm__remind" data-cm-remind hidden>還沒有框選：這個 LUT 只是整張畫面的保守估計，通常只修掉一小部分。建議先在兩邊各框一塊同樣的東西再下載。</p>
+              </fieldset>
+
+              <p class="cm__status" data-cm-status></p>
+              <p class="cm__error" role="alert" data-cm-error hidden></p>
+            </aside>
+          </div>
+        </div>
+        <p class="visually-hidden" aria-live="polite" data-cm-live></p>
+      </section>
+
+      <!-- 怎麼運作 ─────────────────────────────── -->
+      <section class="notes" aria-labelledby="method-title">
+        <div class="section-head">
+          <h2 id="method-title" class="section-eyebrow">怎麼運作</h2>
+        </div>
+        <div class="notes__body">
+          <p class="notes__lead">
+            LUT（查色表）是一張「每個顏色要換成哪個顏色」的對照表，整個畫面一體適用。這個工具比較兩段素材，找出讓「要對齊的」看起來接近「參考」的那張表。兩段內容不同（一顆遠景、一顆特寫），沒有一個像素能直接拿來對照，所以它比的是顏色的整體分布，結果是近似值。
+          </p>
+          <dl class="glossary">
+            <div class="glossary__item">
+              <dt>為什麼要框選</dt>
+              <dd>
+                <p>
+                  只看整張畫面時，工具分不出「顏色不一樣」是調色造成的，還是內容本來就不一樣：一顆有大片藍天、一顆是室內，整體當然偏藍，但那不是色偏。所以整張畫面只當自動預覽，而且刻意保守：量到的差異越不穩定就調得越少，每一項另有上限。實測時，本來一致的兩個畫面最多只被改動約 1 ΔE（肉眼幾乎分不出來），但真正的色差也只修掉 15～24%。
+                </p>
+                <p>
+                  框選是告訴工具「這兩塊是同一種東西」。它取每一塊的中位數，讓要對齊的那塊變成參考那塊的樣子；既然是你確認過的配對，框選的結果就不收斂、不設上限，兩塊會對得很準。框不同亮度的東西（例如一對白襯衫、一對深色外套），明暗曲線會更準。
+                </p>
+              </dd>
+            </div>
+            <div class="glossary__item">
+              <dt>明暗對比</dt>
+              <dd>
+                用亮度的幾個分位點（或框選的每一對）連成一條平滑、單調的曲線，就像在調色軟體裡拉曲線。只框一對時，框到的那個亮度移到參考的樣子，黑往黑、白往白收，不會讓暗部發灰或亮部變暗；每一段的斜率都有上下限，所以不會出現陡坡把畫面拉壞。
+              </dd>
+            </div>
+            <div class="glossary__item">
+              <dt>色偏</dt>
+              <dd>
+                依亮度分成暗部、中間調、亮部三段，各自量偏冷偏暖、偏綠偏洋紅，套用時平滑混合，概念和調色軟體的三個色輪（lift／gamma／gain）相同。整張畫面模式只看每一段裡最接近中性的像素（灰牆、白衣、陰影），比較不會被一大片藍天或紅衣服帶走；某一段像素太少時那段不調，摘要會寫明。
+              </dd>
+            </div>
+            <div class="glossary__item">
+              <dt>飽和度</dt>
+              <dd>
+                比較兩邊色彩的鮮豔程度，整體放大或縮小；最鮮豔的地方會柔和收尾，超出色域時保留亮度和色相、只降彩度。不做色相旋轉，那太容易被畫面內容帶偏。框選時飽和沿用整張畫面的估計，因為一兩塊框量不準整體的鮮豔程度。
+              </dd>
+            </div>
+            <div class="glossary__item">
+              <dt>讀片</dt>
+              <dd>
+                <p>
+                  影片用瀏覽器的 WebCodecs 直接讀出原始的 YUV，再依影片標示的色彩矩陣與範圍換成 RGB，和剪輯軟體解碼的方式相同，不經過瀏覽器播放時的色彩管理。我們拿 Python 的 PyAV 解同一格比對過：Chrome 逐位元相同；Safari 交出來之前會先把範圍擴大，工具會還原它，結果 99.7% 以上的像素相同。
+                </p>
+                <p>
+                  很多 AI 服務輸出的影片沒有標示色彩資訊，這時工具照 CapCut／剪映的做法處理：不論解析度都當成 BT.709、limited range（我們在剪映专业版實測過，沒標示的 480p 與 720p 片段都是這樣解）。瀏覽器不支援 WebCodecs 時，會改由瀏覽器播放器讀，顏色可能和剪輯軟體略有不同，畫面上會標示。
+                </p>
+              </dd>
+            </div>
+            <div class="glossary__item">
+              <dt>LUT 檔</dt>
+              <dd>
+                33×33×33 的 .cube，CapCut、Premiere Pro、DaVinci Resolve、Final Cut Pro 都讀得到。網頁上的預覽用四面體內插（和 DaVinci 相同）把 LUT 套在畫面上，剪輯軟體用的內插方式可能略有不同。
+              </dd>
+            </div>
+            <div class="glossary__item">
+              <dt>不處理的</dt>
+              <dd>
+                LUT 是一張固定、全畫面的對照表，所以同一顆鏡頭裡的顏色閃爍與漂移、畫面局部的色差（只有臉偏紅、只有天空偏青）、畫質與雜訊，都不在這個工具的範圍。也不比對構圖、光線方向這類「看起來不像同一場戲」的差異。
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- 隱私 ─────────────────────────────────── -->
+      <section class="notes" aria-labelledby="privacy-title">
+        <div class="section-head">
+          <h2 id="privacy-title" class="section-eyebrow">檔案不會離開你的電腦</h2>
+        </div>
+        <div class="notes__body">
+          <p class="notes__text">
+            影片和圖片從讀進來、計算、到下載 LUT，全程只在這個瀏覽器分頁裡：讀檔是瀏覽器在本機解碼，計算在背景執行緒（Web Worker），按「下載」是瀏覽器在本機產生檔案。網頁裡沒有任何上傳素材的程式，本站的伺服器也只放靜態網頁，收不到你的檔案。
+          </p>
+          <p class="notes__text">
+            想自己驗證：頁面載完之後關掉 Wi-Fi 或拔掉網路線，放素材、框選、下載照樣能用。也可以打開瀏覽器的開發者工具，在「網路」分頁裡看，這些操作都不會產生新的連線。唯一可能出現的是本站的流量統計（Google Analytics），它只記錄瀏覽和捲動，不含檔案、檔名或你調的設定。
+          </p>
+        </div>
+      </section>
+
+      <!-- 限制 ─────────────────────────────────── -->
+      <section class="notes" aria-labelledby="limits-title">
+        <div class="section-head">
+          <h2 id="limits-title" class="section-eyebrow">使用前要知道的</h2>
+        </div>
+        <div class="notes__body">
+          <ul class="cm-list">
+            <li>
+              <strong>一次對齊一顆鏡頭</strong>：放剪好的單顆鏡頭最準。整條時間軸匯出的長片會混到很多場景，平均取 {FRAMES_ALL} 格的統計就不代表任何一顆。
+            </li>
+            <li>
+              <strong>支援的格式</strong>：MP4、MOV 裡的 H.264、HEVC（一般的 SDR 影片），以及 PNG、JPEG、WebP。HDR（PQ／HLG）、ProRes 不支援；WebM 等其他格式會改由瀏覽器播放器讀，顏色僅供參考。圖片內嵌的色彩描述檔（ICC）會被忽略，照原始數值計算。
+            </li>
+            <li>
+              <strong>處理時請停在這個分頁</strong>：切到別的分頁時，瀏覽器可能暫停影片解碼，回來就會繼續；太久沒有回應時工具會停下來並提示。
+            </li>
+            <li>
+              <strong>結果是近似值</strong>：兩段內容不同，沒有標準答案。請用「前後分割」和下面的縮圖確認整支都合理，再用滑桿調力道。
+            </li>
+            <li>
+              <strong>瀏覽器</strong>：在 Chrome、Edge 與 Safari 測過；Firefox 還沒測。手機也能用，但框選在大螢幕上比較好操作。
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 剪輯軟體 ─────────────────────────────── -->
+      <section class="notes" id="capcut" aria-labelledby="capcut-title">
+        <div class="section-head">
+          <h2 id="capcut-title" class="section-eyebrow">在剪輯軟體裡套用</h2>
+        </div>
+        <div class="notes__body">
+          <p class="notes__text">
+            LUT 要套在<strong>要對齊的</strong>那段（B）上，而且要放在其他調色之前：先套 LUT，再視需要微調亮度或加濾鏡。其他調整已經做過的，請先回到預設再算一次，否則工具量到的是調整前的顏色。
+          </p>
+          <ol class="steps">
+            <li><strong>CapCut／剪映（桌面版）</strong>：在左上角的素材區切到「調節」→「LUT」，按「匯入」選擇下載的 .cube。把清單裡的這個 LUT 拖到時間軸上、放在要對齊的片段<strong>上方的軌道</strong>，左右拉到和片段一樣長；點一下這個 LUT，右側的「強度」維持 100。片段本身不要加其他調色（會在 LUT 之前生效），要再微調就另外疊一層。<strong>不要用片段右鍵選單裡的「LUT」</strong>：我們在剪映专业版 11.8.0 試了兩次，用這個方法套的 LUT 都沒有出現在匯出的影片裡。</li>
+            <li><strong>Premiere Pro</strong>：在「Lumetri 顏色」的「基本校正」裡，「輸入 LUT」選「瀏覽」，載入 .cube。</li>
+            <li><strong>DaVinci Resolve</strong>：在調色頁的節點上按右鍵選「LUT」，或把 .cube 放進專案設定的 LUT 資料夾後重新整理清單。</li>
+            <li><strong>Final Cut Pro</strong>：在片段上加「自訂 LUT」效果，選擇下載的 .cube。</li>
+          </ol>
+          <p class="notes__text notes__text--small">
+            我們在剪映专业版 11.8.0（Mac）用已知顏色的色塊實測：照上面的方法套用後，匯出的影片和網頁預覽平均只差約 0.7 ΔE（肉眼分不出來），LUT 的方向也正確。CapCut 和剪映是同一套引擎，介面名稱可能略有不同。其他軟體只確認過檔案格式相容，還沒有實際比對套用後的顏色。
+          </p>
+        </div>
+      </section>
+
+      <p class="back"><a href={routes.resources()}>回工具資源</a></p>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { setupColorMatch } from '../../scripts/colormatch/app';
+
+  const root = document.querySelector<HTMLElement>('[data-colormatch]');
+  if (root) setupColorMatch(root);
+</script>
+
+<style>
+  .cm {
+    margin-top: 48px;
+    /* 三對框選的顏色：在任何畫面上都看得清楚 */
+    --pair-1: #ffd23f;
+    --pair-2: #5ce1e6;
+    --pair-3: #ff6fb5;
+  }
+
+  /* ── 狀態：JS 接手前只露出 noscript；不支援 Worker 時只露出提示 ── */
+  .cm__notice {
+    padding: 16px 20px;
+    font-size: var(--fs-sm);
+    line-height: 1.8;
+    color: var(--ink-soft);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule-strong);
+  }
+  .cm__notice--unsupported {
+    display: none;
+  }
+  .cm[data-state='unsupported'] .cm__notice--unsupported {
+    display: block;
+  }
+  .cm[data-state='init'] .cm__body,
+  .cm[data-state='unsupported'] .cm__body {
+    display: none;
+  }
+
+  /* 步驟標題：01 放入兩段素材 … */
+  .cm__step-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .cm__step-no,
+  .group__no {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+  .cm__step-title,
+  .group__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: var(--fs-lg);
+  }
+  .cm__step-note {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+
+  /* ── 01 兩邊的素材 ─────────────────────────────── */
+  .cm__slots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .slot {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .slot__head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .slot__no {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--paper);
+    background: var(--ink-soft);
+    align-self: center;
+  }
+  .slot__label {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: var(--fs-md);
+  }
+  .slot__sub {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+  .slot__pick.dn-text-btn {
+    margin-left: auto;
+  }
+  .slot:not([data-loaded]) .slot__pick {
+    visibility: hidden;
+  }
+
+  .slot__viewer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+    background: var(--paper-alt);
+    border: 1px solid var(--rule-strong);
+  }
+  .slot[data-loaded] .slot__viewer {
+    min-height: 0;
+  }
+  .slot[data-drag] .slot__viewer {
+    border-color: var(--accent);
+    outline: 2px dashed var(--accent);
+    outline-offset: -8px;
+  }
+  /* 框選時提示「下一個該框這一邊」 */
+  .slot[data-next] .slot__viewer {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .slot__drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 260px;
+    padding: 32px 20px;
+    text-align: center;
+  }
+  .slot[data-loaded] .slot__drop {
+    display: none;
+  }
+  .slot__drop-title {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: var(--fs-md);
+    line-height: 1.4;
+  }
+  .slot__drop-note {
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .cm__coarse {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .cm__fine {
+      display: none;
+    }
+    .cm__coarse {
+      display: inline;
+    }
+  }
+
+  .slot__wrap {
+    position: relative;
+    display: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .slot[data-loaded] .slot__wrap {
+    display: block;
+  }
+  .slot__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .slot__canvas[hidden] {
+    display: none;
+  }
+
+  /* 前後分割：套用後的那張從分割線右邊開始 */
+  .slot__split {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .slot__split[hidden] {
+    display: none;
+  }
+  .slot__split-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--split, 50%);
+    width: 2px;
+    margin-left: -1px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  }
+  .slot__split-line::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 36px;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border: 1px solid rgb(0 0 0 / 0.5);
+  }
+  .slot__split-tag {
+    position: absolute;
+    bottom: 8px;
+    padding: 2px 6px;
+    font-size: var(--fs-xs);
+    color: #fff;
+    background: rgb(0 0 0 / 0.55);
+  }
+  .slot__split-tag--l {
+    left: 8px;
+  }
+  .slot__split-tag--r {
+    right: 8px;
+  }
+
+  /* 框選 */
+  .slot__boxes {
+    position: absolute;
+    inset: 0;
+    cursor: crosshair;
+  }
+  .cm:not([data-state='ready']):not([data-state='partial']) .slot__boxes {
+    cursor: default;
+  }
+  .cm :global(.box) {
+    position: absolute;
+    border: 2px solid var(--c);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(0 0 0 / 0.6);
+    pointer-events: none;
+  }
+  .cm :global(.box[data-selected]) {
+    border-style: dashed;
+  }
+  .cm :global(.box__tag) {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    min-width: 20px;
+    padding: 0 5px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 20px;
+    text-align: center;
+    color: #000;
+    background: var(--c);
+  }
+  /* 框在別的格：半透明虛線（框選仍以畫框當下那一格為準） */
+  .cm :global(.box[data-elsewhere]) {
+    border-style: dashed;
+    opacity: 0.5;
+  }
+  .cm :global(.box--drawing) {
+    border-style: dashed;
+  }
+  .cm :global(.box[data-pair='1']) {
+    --c: var(--pair-1);
+  }
+  .cm :global(.box[data-pair='2']) {
+    --c: var(--pair-2);
+  }
+  .cm :global(.box[data-pair='3']) {
+    --c: var(--pair-3);
+  }
+
+  .slot__busy {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    font-size: var(--fs-xs);
+    color: var(--ink);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule-strong);
+  }
+  .slot[data-busy] .slot__busy {
+    display: inline-flex;
+  }
+  .cm__spin {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--rule-strong);
+    border-top-color: var(--ink);
+    border-radius: 50%;
+    animation: cm-spin 0.8s linear infinite;
+  }
+  @keyframes cm-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cm__spin {
+      animation-duration: 2.4s;
+    }
+  }
+
+  .slot__foot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .slot__file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    min-height: 1.5em;
+    font-size: var(--fs-sm);
+  }
+  .slot__name {
+    overflow: hidden;
+    max-width: 100%;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .slot__meta {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+  .slot:not([data-loaded]) .slot__views {
+    display: none;
+  }
+
+  .slot__time {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .slot__time[hidden] {
+    display: none;
+  }
+  .slot__range {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .slot__range::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--rule-strong);
+  }
+  .slot__range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 10px;
+    height: 24px;
+    margin-top: -10px;
+    background: var(--ink);
+    border: 2px solid var(--paper);
+    border-radius: 0;
+  }
+  .slot__range::-moz-range-track {
+    height: 4px;
+    background: var(--rule-strong);
+  }
+  .slot__range::-moz-range-thumb {
+    width: 6px;
+    height: 20px;
+    background: var(--ink);
+    border: 2px solid var(--paper);
+    border-radius: 0;
+  }
+  .slot__time-text {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .slot__warn {
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+    color: var(--ink-soft);
+    padding-left: 10px;
+    border-left: 2px solid var(--accent);
+  }
+  .slot__warn[hidden] {
+    display: none;
+  }
+
+  /* 原始｜套用後｜前後分割：相連的三格，選中的反白 */
+  .slot__views {
+    display: inline-flex;
+    align-self: flex-start;
+  }
+  .cm__seg {
+    min-height: 40px;
+    padding: 6px 14px;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: var(--fs-sm);
+    color: var(--ink-soft);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule-strong);
+    border-radius: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .cm__seg + .cm__seg {
+    margin-left: -1px;
+  }
+  .cm__seg:hover:not(:disabled) {
+    color: var(--ink);
+    border-color: var(--ink-soft);
+  }
+  .cm__seg[aria-pressed='true'] {
+    position: relative;
+    color: var(--paper);
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .cm__seg:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .cm__seg:focus-visible {
+    position: relative;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ── 02 框選 ───────────────────────────────── */
+  .boxbar {
+    margin-top: 40px;
+  }
+  .cm:not([data-state='ready']) .boxbar {
+    opacity: 0.55;
+  }
+  .boxbar__clear {
+    margin-left: auto;
+  }
+  .boxbar__lead {
+    max-width: 52em;
+    font-size: var(--fs-sm);
+    line-height: 1.8;
+    color: var(--ink-soft);
+  }
+  .boxbar__lead strong {
+    color: var(--ink);
+  }
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pairs:empty {
+    display: none;
+  }
+  .cm :global(.pair) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--c);
+  }
+  .cm :global(.pair[data-pair='1']) {
+    --c: var(--pair-1);
+  }
+  .cm :global(.pair[data-pair='2']) {
+    --c: var(--pair-2);
+  }
+  .cm :global(.pair[data-pair='3']) {
+    --c: var(--pair-3);
+  }
+  .cm :global(.pair__no) {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+  }
+  .cm :global(.pair__swatches) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+  .cm :global(.sw) {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .cm :global(.sw__chip) {
+    width: 34px;
+    height: 22px;
+    background: var(--sw, transparent);
+    border: 1px solid var(--rule-strong);
+  }
+  .cm :global(.sw__chip[data-empty]) {
+    background: repeating-linear-gradient(45deg, transparent 0 4px, var(--rule) 4px 5px);
+  }
+  .cm :global(.sw__label) {
+    font-size: 0.6875rem;
+    line-height: 1.2;
+  }
+  .cm :global(.pair__note) {
+    grid-column: 1 / -1;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .cm :global(.pair__del) {
+    min-width: 32px;
+    min-height: 32px;
+    font-size: var(--fs-md);
+    line-height: 1;
+    color: var(--muted);
+    background: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .cm :global(.pair__del:hover) {
+    color: var(--ink);
+    border-color: var(--rule-strong);
+  }
+
+  /* ── 03 結果 ＋ 04／05 設定欄 ─────────────────────── */
+  .cm__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    gap: 40px;
+    align-items: start;
+    margin-top: 40px;
+  }
+  .result {
+    min-width: 0;
+  }
+  .result__basis {
+    padding: 12px 16px;
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+    color: var(--ink-soft);
+    background: var(--paper-alt);
+    border-left: 3px solid var(--rule-strong);
+  }
+  .result__basis[data-basis='frame'] {
+    border-left-color: var(--accent);
+    color: var(--ink);
+  }
+  .result__basis[data-basis='boxes'] {
+    border-left-color: var(--ink);
+    color: var(--ink);
+  }
+  .result__summary {
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .result__summary:empty {
+    display: none;
+  }
+  .result__summary :global(li) {
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 10px 0;
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .result__summary :global(.k) {
+    font-family: var(--font-serif);
+    font-weight: 700;
+  }
+  .result__summary :global(.v) {
+    color: var(--ink-soft);
+  }
+  .result__thumbs {
+    margin-top: 24px;
+  }
+  .result__thumbs[hidden] {
+    display: none;
+  }
+  .result__thumbs-title {
+    margin-bottom: 10px;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+  .result__thumbs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cm :global(.thumb) {
+    position: relative;
+    display: block;
+    padding: 0;
+    background: var(--paper-alt);
+    border: 1px solid var(--rule);
+    cursor: pointer;
+  }
+  .cm :global(.thumb:hover),
+  .cm :global(.thumb[aria-current='true']) {
+    border-color: var(--ink-soft);
+  }
+  .cm :global(.thumb canvas) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .cm :global(.thumb__t) {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    padding: 0 4px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: #fff;
+    background: rgb(0 0 0 / 0.55);
+  }
+
+  .cm__panel {
+    min-width: 0;
+    padding: 20px 24px;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+  }
+  @media (min-width: 861px) {
+    .cm__panel {
+      position: sticky;
+      top: 24px;
+    }
+  }
+  .group {
+    min-width: 0;
+    margin: 0 0 28px;
+    padding: 0;
+    border: 0;
+  }
+  .group__legend {
+    display: block;
+    width: 100%;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .group__no {
+    margin-right: 12px;
+  }
+
+  /* 滑桿：與降噪工具、試算器同一套樣式 */
+  .field {
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--rule-soft);
+  }
+  .field--total {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .field__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .field__label {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: var(--fs-md);
+    line-height: 1.4;
+  }
+  .field__value {
+    font-family: var(--font-mono);
+    font-size: var(--fs-base);
+    font-variant-numeric: tabular-nums;
+  }
+  .field__range {
+    --fill: 0%;
+    display: block;
+    width: 100%;
+    height: 40px;
+    margin: 2px 0 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .field__range:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  .field__range::-webkit-slider-runnable-track {
+    height: 4px;
+    background: linear-gradient(to right, var(--ink-soft) 0 var(--fill), var(--rule-strong) var(--fill) 100%);
+  }
+  .field__range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 28px;
+    margin-top: -12px;
+    background: var(--ink);
+    border: 2px solid var(--paper);
+    border-radius: 0;
+  }
+  .field__range::-moz-range-track {
+    height: 4px;
+    background: var(--rule-strong);
+  }
+  .field__range::-moz-range-progress {
+    height: 4px;
+    background: var(--ink-soft);
+  }
+  .field__range::-moz-range-thumb {
+    width: 8px;
+    height: 24px;
+    background: var(--ink);
+    border: 2px solid var(--paper);
+    border-radius: 0;
+  }
+  .field__note {
+    margin-top: 2px;
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .switch {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    margin: 16px 0 0;
+    cursor: pointer;
+  }
+  .switch__input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+  .switch__input:disabled ~ * {
+    opacity: 0.45;
+  }
+  .switch:has(.switch__input:disabled) {
+    cursor: not-allowed;
+  }
+  .switch__track {
+    position: relative;
+    flex-shrink: 0;
+    width: 48px;
+    height: 24px;
+    border: 1px solid var(--ink-soft);
+    background: var(--paper-alt);
+    transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+  }
+  .switch__knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background: var(--ink-soft);
+    transition: transform var(--dur-short) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+  }
+  .switch__input:checked + .switch__track {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .switch__input:checked + .switch__track .switch__knob {
+    background: var(--paper);
+    transform: translateX(24px);
+  }
+  .switch__input:focus-visible + .switch__track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .switch__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .switch__label {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: var(--fs-base);
+  }
+  .switch__note {
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .cm__reset {
+    float: right;
+    margin-top: 6px;
+  }
+  .dn-text-btn {
+    flex-shrink: 0;
+    min-height: 32px;
+    padding: 4px 0;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .dn-text-btn:hover:not(:disabled) {
+    color: var(--accent);
+  }
+  .dn-text-btn:disabled {
+    visibility: hidden;
+  }
+
+  .cm__download {
+    width: 100%;
+    margin-top: 16px;
+  }
+  .cm__save-note {
+    margin-top: 12px;
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+  .cm__remind {
+    margin-top: 12px;
+    padding: 10px 12px;
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+    color: var(--ink);
+    background: var(--paper-alt);
+    border-left: 3px solid var(--accent);
+  }
+  .cm__remind[hidden] {
+    display: none;
+  }
+  .cm__status {
+    min-height: 1.6em;
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .cm__error {
+    margin-top: 16px;
+    padding: 12px 16px;
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+    color: var(--ink);
+    background: var(--paper-alt);
+    border: 1px solid var(--ink-soft);
+    border-left-width: 3px;
+  }
+  .cm__error[hidden] {
+    display: none;
+  }
+
+  /* ── 文末說明區（與降噪工具相同） ─────────────────── */
+  .notes {
+    margin-top: var(--section-gap-s);
+  }
+  .notes__body {
+    max-width: 46em;
+  }
+  .notes__lead,
+  .notes__text {
+    font-family: var(--font-serif);
+    font-size: var(--fs-md);
+    line-height: 1.9;
+    color: var(--ink);
+  }
+  .notes__lead {
+    margin-bottom: 24px;
+  }
+  .notes__text + .notes__text,
+  .steps + .notes__text {
+    margin-top: 16px;
+  }
+  .notes__text--small {
+    font-size: var(--fs-sm);
+    color: var(--ink-soft);
+  }
+  .glossary {
+    margin: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .glossary__item {
+    display: grid;
+    grid-template-columns: 8em minmax(0, 1fr);
+    gap: 8px 24px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .glossary__item dt {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: var(--fs-md);
+    line-height: 1.6;
+  }
+  .glossary__item dd {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--fs-base);
+    line-height: 1.95;
+    color: var(--ink-soft);
+  }
+  .glossary__item dd > * + * {
+    margin-top: 12px;
+  }
+  .cm-list,
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--rule);
+  }
+  .steps {
+    margin-top: 20px;
+  }
+  .cm-list li,
+  .steps li {
+    padding: 16px 0;
+    font-family: var(--font-serif);
+    font-size: var(--fs-base);
+    line-height: 1.95;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .cm-list strong,
+  .steps strong,
+  .notes__text strong {
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* ── 中尺寸：設定欄收窄 ─────────────────────── */
+  @media (max-width: 1080px) {
+    .cm__grid {
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+      gap: 32px;
+    }
+  }
+
+  /* ── 單欄 ─────────────────────────────────── */
+  @media (max-width: 860px) {
+    .cm__grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+    .pairs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .glossary__item {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+  }
+  @media (max-width: 720px) {
+    .cm__slots {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .cm {
+      margin-top: 32px;
+    }
+    .cm__panel {
+      padding: 20px 16px;
+    }
+    .result__summary :global(li) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .notes__lead,
+    .notes__text {
+      font-size: 0.9375rem;
+      line-height: 1.8;
+    }
+  }
+</style>

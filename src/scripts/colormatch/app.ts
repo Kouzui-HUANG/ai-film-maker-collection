@@ -1,0 +1,954 @@
+/**
+ * app.ts — /resource/ai-video-color-match/ 的互動：放素材、選格、框選、前後對照、微調、下載 .cube
+ *
+ * 隱私：影片與圖片只在這個分頁裡。讀檔在 decode.ts（mp4box＋WebCodecs，或 <video> 退路），計算在
+ * colormatch.worker.js，下載是本機 blob 網址；整條路上沒有 fetch、XHR、sendBeacon，也不送任何工具操作給 GA。
+ * worker 在頁面載入時就建立；mp4box 在第一次放影片時才載入（動態 import，打包在站內）。
+ *
+ * DOM 契約見頁面上的 data-cm-* 屬性；根元素的 data-state 是 empty / partial（只有一邊）/ ready（已算出 LUT）。
+ * 框選：pairs[k] 是第 k+1 對，ref／tgt 各一個框（座標是 0–1 的比例），兩邊都框了才算數。
+ * 框畫好時就通知 worker 用那一格取樣並快取（type: 'box'），之後拉時間軸換格不會改變框到的內容；
+ * 框不在目前這一格時畫成半透明虛線，清單註明它在哪個時間點。
+ */
+import { DecodeError, openSource, sampleTimes, type Picture, type Source } from './decode';
+import { LUT_SIZE, toCube } from './color-core.js';
+import { ANALYSIS_SIDE, FRAMES_ALL, THUMB_EVERY } from './matcher.js';
+
+export const MAX_PAIRS = 3;
+/** 目前這一格（框選與預覽）的長邊 */
+export const CURRENT_SIDE = 960;
+export const DEFAULTS = { total: 100, tone: 100, cast: 100, sat: 100 } as const;
+
+type Side = 'ref' | 'tgt';
+type View = 'orig' | 'after' | 'split';
+type Box = { x0: number; y0: number; x1: number; y1: number; id: number; idx: number };
+type Pair = { ref: Box | null; tgt: Box | null };
+type Key = keyof typeof DEFAULTS;
+type Swatch = { no: number; ref: number[]; tgt: number[]; after: number[]; usable: boolean };
+type Summary = {
+  toneMid: number;
+  toneContrast: number;
+  toneBlack: number;
+  cast: Array<{ da: number; db: number } | null>;
+  sat: number;
+};
+type Result = {
+  basis: 'boxes' | 'frame';
+  boxPairs: number;
+  mode: 'all' | 'current';
+  summary: Summary;
+  swatches: Swatch[];
+  checksum: string;
+  lut: ArrayBuffer;
+  preview: { width: number; height: number; buffer: ArrayBuffer };
+  thumbs: Array<{ width: number; height: number; buffer: ArrayBuffer }>;
+};
+type Reply = { id: number; ok: boolean; ms?: number; result?: Result; error?: string };
+
+const SIDE_LABEL: Record<Side, string> = { ref: 'A（參考）', tgt: 'B（要對齊的）' };
+const BAND = ['暗部', '中間調', '亮部'];
+
+/* ── worker：整個分頁一個，載入頁面就建立 ─────────────────── */
+class MatchWorker {
+  private worker: Worker;
+  private seq = 0;
+  private waiting = new Map<number, { resolve: (r: Reply) => void; reject: (e: Error) => void }>();
+
+  constructor() {
+    this.worker = new Worker(new URL('./colormatch.worker.js', import.meta.url), { type: 'module' });
+    this.worker.onmessage = (e: MessageEvent<Reply>) => {
+      const job = this.waiting.get(e.data.id);
+      if (!job) return;
+      this.waiting.delete(e.data.id);
+      if (e.data.ok) job.resolve(e.data);
+      else job.reject(new Error(e.data.error || '計算失敗'));
+    };
+    this.worker.onerror = (e) => {
+      e.preventDefault();
+      const err = new Error('背景計算停掉了（多半是記憶體不夠），請重新整理網頁再試');
+      for (const job of this.waiting.values()) job.reject(err);
+      this.waiting.clear();
+    };
+  }
+
+  call(msg: Record<string, unknown>, transfer: Transferable[] = []): Promise<Reply> {
+    const id = ++this.seq;
+    return new Promise((resolve, reject) => {
+      this.waiting.set(id, { resolve, reject });
+      this.worker.postMessage({ ...msg, id }, transfer);
+    });
+  }
+}
+
+interface Slot {
+  src: Source | null;
+  name: string;
+  current: Picture | null;
+  times: number[];      // 整支取樣的時間點（影片）
+  frames: number;       // 時間軸的格數
+  fps: number;
+  idx: number;          // 目前這一格
+  loading: boolean;
+  gen: number;
+}
+
+const emptySlot = (): Slot => ({ src: null, name: '', current: null, times: [], frames: 1, fps: 0, idx: 0, loading: false, gen: 0 });
+
+export function setupColorMatch(root: HTMLElement) {
+  const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const $$ = <T extends Element = HTMLElement>(sel: string) => [...root.querySelectorAll<T>(sel)];
+
+  let worker: MatchWorker;
+  try {
+    worker = new MatchWorker();
+  } catch {
+    root.dataset.state = 'unsupported';
+    return;
+  }
+
+  const fileInput = $<HTMLInputElement>('[data-cm-file]');
+  const status = $('[data-cm-status]');
+  const errorBox = $('[data-cm-error]');
+  const live = $('[data-cm-live]');
+  const ranges = Object.fromEntries(
+    (Object.keys(DEFAULTS) as Key[]).map((k) => [k, $<HTMLInputElement>(`[data-cm-strength="${k}"]`)]),
+  ) as Record<Key, HTMLInputElement>;
+  const currentOnly = $<HTMLInputElement>('[data-cm-current-only]');
+  const downloadBtn = $<HTMLButtonElement>('[data-cm-download]');
+  const resetBtn = $<HTMLButtonElement>('[data-cm-reset]');
+  const clearBoxesBtn = $<HTMLButtonElement>('[data-cm-clear-boxes]');
+  const el = (side: Side) => ({
+    slot: $(`[data-cm-slot="${side}"]`),
+    wrap: $(`[data-cm-wrap="${side}"]`),
+    viewer: $(`[data-cm-viewer="${side}"]`),
+    canvas: $<HTMLCanvasElement>(`[data-cm-canvas="${side}-orig"]`),
+    boxes: $(`[data-cm-boxes="${side}"]`),
+    name: $(`[data-cm-name="${side}"]`),
+    meta: $(`[data-cm-meta="${side}"]`),
+    warn: $(`[data-cm-warn="${side}"]`),
+    timebar: $(`[data-cm-timebar="${side}"]`),
+    time: $<HTMLInputElement>(`[data-cm-time="${side}"]`),
+    timeText: $(`[data-cm-time-text="${side}"]`),
+    busyText: $(`[data-cm-busy-text="${side}"]`),
+  });
+  const E = { ref: el('ref'), tgt: el('tgt') };
+  const afterCanvas = $<HTMLCanvasElement>('[data-cm-canvas="tgt-after"]');
+  const splitEl = $('[data-cm-split]');
+
+  const st = {
+    slots: { ref: emptySlot(), tgt: emptySlot() } as Record<Side, Slot>,
+    pairs: [] as Pair[],
+    selected: null as { side: Side; k: number } | null,
+    view: 'after' as View,
+    split: 0.5,
+    result: null as Result | null,
+    lut: null as Float32Array | null,
+    previewKey: '',    // 預覽對應的 tgt 那一格；格換了就先不顯示套用後
+    running: false,
+    pending: false,
+    pickSide: 'ref' as Side,
+    version: 0,
+    boxSeq: 0,
+  };
+
+  /* ── 小工具 ─────────────────────────────────────────── */
+  const fmtNum = (n: number) => n.toLocaleString('zh-TW');
+  const fmtTime = (t: number) => {
+    const m = Math.floor(t / 60);
+    const s = t - m * 60;
+    return `${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}`;
+  };
+  const loaded = (side: Side) => !!st.slots[side].current;
+  const both = () => loaded('ref') && loaded('tgt');
+  const isVideo = (side: Side) => st.slots[side].src?.info.kind === 'video';
+  const strength = () =>
+    Object.fromEntries((Object.keys(DEFAULTS) as Key[]).map((k) => [k, Number(ranges[k].value) / 100])) as Record<Key, number>;
+  const completePairs = () => st.pairs.filter((p) => p.ref && p.tgt).length;
+
+  function say(text: string) {
+    status.textContent = text;
+    live.textContent = text;
+  }
+  function showError(text: string) {
+    errorBox.textContent = text;
+    errorBox.hidden = !text;
+  }
+  function setState() {
+    root.dataset.state = st.result && both() ? 'ready' : loaded('ref') || loaded('tgt') ? 'partial' : 'empty';
+    for (const side of ['ref', 'tgt'] as Side[]) {
+      E[side].slot.toggleAttribute('data-loaded', loaded(side));
+      E[side].slot.toggleAttribute('data-busy', st.slots[side].loading);
+    }
+    syncControls();
+  }
+
+  /* ── 控制項狀態 ─────────────────────────────────────── */
+  function syncControls() {
+    const ready = !!st.result && both();
+    for (const k of Object.keys(DEFAULTS) as Key[]) {
+      const r = ranges[k];
+      r.disabled = !ready;
+      $(`[data-cm-out="${k}"]`).textContent = `${r.value}%`;
+      r.style.setProperty('--fill', `${r.value}%`);
+      r.setAttribute('aria-valuetext', `${r.value}%`);
+    }
+    const anyVideo = isVideo('ref') || isVideo('tgt');
+    currentOnly.disabled = !ready || !anyVideo;
+    resetBtn.disabled = !ready;
+    downloadBtn.disabled = !ready || !st.lut;
+    clearBoxesBtn.disabled = !st.pairs.length;
+    $('[data-cm-remind]').hidden = !ready || completePairs() > 0;
+    for (const b of $$<HTMLButtonElement>('[data-cm-view]')) {
+      const v = b.dataset.cmView as View;
+      b.disabled = !loaded('tgt') || (v !== 'orig' && !ready);
+      b.setAttribute('aria-pressed', String(v === effectiveView()));
+    }
+    // 下一個該框哪一邊
+    const open = st.pairs.find((p) => !p.ref || !p.tgt);
+    const next: Side | null = open ? (open.ref ? 'tgt' : 'ref') : null;
+    for (const side of ['ref', 'tgt'] as Side[]) E[side].slot.toggleAttribute('data-next', !!next && next === side && loaded(side));
+  }
+
+  /* ── 版面：畫面縮放到欄寬與視窗高度之內 ───────────────── */
+  function fit(side: Side) {
+    const p = st.slots[side].current;
+    if (!p) return;
+    const box = E[side].viewer.clientWidth;
+    const maxH = Math.max(220, Math.min(window.innerHeight * 0.6, 560));
+    const s = Math.min(box / p.width, maxH / p.height);
+    E[side].wrap.style.width = `${Math.round(p.width * s)}px`;
+    E[side].wrap.style.height = `${Math.round(p.height * s)}px`;
+  }
+
+  function drawPicture(c: HTMLCanvasElement, p: { width: number; height: number; data: Uint8ClampedArray }) {
+    if (c.width !== p.width || c.height !== p.height) {
+      c.width = p.width;
+      c.height = p.height;
+    }
+    c.getContext('2d')!.putImageData(new ImageData(p.data, p.width, p.height), 0, 0);
+  }
+
+  /* ── 要對齊的那一邊：原始／套用後／前後分割 ───────────────── */
+  const previewReady = () => !!st.result && st.previewKey === `${st.slots.tgt.gen}:${st.slots.tgt.idx}`;
+  const effectiveView = (): View => (previewReady() ? st.view : 'orig');
+  function showView() {
+    const v = effectiveView();
+    afterCanvas.hidden = v === 'orig';
+    afterCanvas.style.clipPath = v === 'split' ? `inset(0 0 0 ${st.split * 100}%)` : '';
+    splitEl.hidden = v !== 'split';
+    splitEl.style.setProperty('--split', `${st.split * 100}%`);
+    syncControls();
+  }
+
+  /* ── 白話摘要 ───────────────────────────────────────── */
+  function castWords(c: { da: number; db: number } | null) {
+    if (!c) return '這一段的像素太少，不調';
+    const m = Math.hypot(c.da, c.db);
+    if (m < 0.6) return '幾乎不動';
+    const parts: string[] = [];
+    if (Math.abs(c.db) >= 0.4 * m) parts.push(c.db > 0 ? '往暖（黃）拉' : '往冷（藍）拉');
+    if (Math.abs(c.da) >= 0.4 * m) parts.push(c.da > 0 ? (parts.length ? '帶一點洋紅' : '往洋紅拉') : parts.length ? '帶一點綠' : '往綠拉');
+    return `${parts.join('、')}（幅度 ${m.toFixed(1)}）`;
+  }
+  function summaryLines(s: Summary) {
+    const tone: string[] = [];
+    if (Math.abs(s.toneMid) >= 0.5) tone.push(`中間調${s.toneMid > 0 ? '提亮' : '壓暗'} ${Math.abs(s.toneMid).toFixed(1)}%`);
+    if (Math.abs(s.toneBlack) >= 0.5 && Math.sign(s.toneBlack) !== Math.sign(s.toneMid)) {
+      tone.push(`暗部${s.toneBlack > 0 ? '提亮' : '壓暗'} ${Math.abs(s.toneBlack).toFixed(1)}%`);
+    }
+    const ct = Math.round((s.toneContrast - 1) * 100);
+    if (Math.abs(ct) >= 2) tone.push(`對比 ${ct > 0 ? '+' : '−'}${Math.abs(ct)}%`);
+    const sat = Math.round((s.sat - 1) * 100);
+    return [
+      { k: '明暗', v: tone.length ? tone.join('、') : '幾乎不動' },
+      ...s.cast.map((c, i) => ({ k: BAND[i], v: castWords(c) })),
+      { k: '飽和', v: Math.abs(sat) < 2 ? '幾乎不動' : `${sat > 0 ? '+' : '−'}${Math.abs(sat)}%` },
+    ];
+  }
+
+  // 整張畫面模式常常幾乎不動（P3 的 6 組真實素材平均只改動 0.6～1.4/255），這時要明講，免得以為工具沒反應
+  const nearlyNone = (s: Summary) =>
+    Math.abs(s.toneMid) < 1 &&
+    Math.abs(s.toneBlack) < 1 &&
+    Math.abs(s.toneContrast - 1) < 0.05 &&
+    Math.abs(s.sat - 1) < 0.03 &&
+    s.cast.every((c) => !c || Math.hypot(c.da, c.db) < 0.6);
+
+  function renderResult() {
+    const r = st.result;
+    const basis = $('[data-cm-basis]');
+    const list = $('[data-cm-summary]');
+    if (!r || !both()) {
+      basis.dataset.basis = '';
+      basis.textContent = both()
+        ? '計算中…'
+        : loaded('ref') || loaded('tgt')
+          ? `再放另一邊的素材（${loaded('ref') ? SIDE_LABEL.tgt : SIDE_LABEL.ref}）。`
+          : '兩邊都放好之後，會先用整張畫面算出保守的結果。';
+      list.replaceChildren();
+      $('[data-cm-thumbs-box]').hidden = true;
+      return;
+    }
+    basis.dataset.basis = r.basis;
+    const scope = r.mode === 'all' ? `整支 ${FRAMES_ALL} 格的統計` : '只用目前這一格';
+    basis.textContent =
+      r.basis === 'boxes'
+        ? `以 ${r.boxPairs} 對框選為準（飽和沿用整張畫面的估計）。框到不同的東西時結果會偏，請對照上面每一對的色塊。`
+        : nearlyNone(r.summary)
+          ? `整張畫面看不出明確的色差（${scope}），所以幾乎沒有調整：兩段內容不同時，整體的顏色差異大多來自內容本身，工具寧可不動。要對齊，請在兩邊各框一塊同樣的東西。`
+          : `目前是整張畫面的保守估計（${scope}）：不會把畫面弄壞，但通常只修掉一小部分。在兩邊各框一塊同樣的東西，結果會準很多。`;
+    list.replaceChildren(
+      ...summaryLines(r.summary).map(({ k, v }) => {
+        const li = document.createElement('li');
+        const a = document.createElement('span');
+        a.className = 'k';
+        a.textContent = k;
+        const b = document.createElement('span');
+        b.className = 'v';
+        b.textContent = v;
+        li.append(a, b);
+        return li;
+      }),
+    );
+    renderThumbs();
+  }
+
+  function renderThumbs() {
+    const r = st.result;
+    const box = $('[data-cm-thumbs-box]');
+    const grid = $('[data-cm-thumbs]');
+    const tgt = st.slots.tgt;
+    if (!r || !r.thumbs.length || !isVideo('tgt')) {
+      box.hidden = true;
+      grid.replaceChildren();
+      return;
+    }
+    box.hidden = false;
+    const times = tgt.times.filter((_, i) => i % THUMB_EVERY === 1);
+    grid.replaceChildren(
+      ...r.thumbs.map((t, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'thumb';
+        const time = times[i] ?? 0;
+        b.setAttribute('aria-label', `跳到 ${fmtTime(time)}`);
+        b.dataset.time = String(time);
+        const c = document.createElement('canvas');
+        drawPicture(c, { width: t.width, height: t.height, data: new Uint8ClampedArray(t.buffer.slice(0)) });
+        const label = document.createElement('span');
+        label.className = 'thumb__t';
+        label.textContent = fmtTime(time);
+        b.append(c, label);
+        b.addEventListener('click', () => {
+          const idx = Math.min(tgt.frames - 1, Math.max(0, Math.round(time * tgt.fps - 0.5)));
+          E.tgt.time.value = String(idx);
+          setFrame('tgt', idx);
+        });
+        return b;
+      }),
+    );
+  }
+
+  /* ── 框選 ───────────────────────────────────────────── */
+  function renderBoxes() {
+    for (const side of ['ref', 'tgt'] as Side[]) {
+      const layer = E[side].boxes;
+      layer.replaceChildren(
+        ...st.pairs.flatMap((p, k) => {
+          const b = p[side];
+          if (!b) return [];
+          const d = document.createElement('div');
+          d.className = 'box';
+          d.dataset.pair = String(k + 1);
+          d.style.left = `${b.x0 * 100}%`;
+          d.style.top = `${b.y0 * 100}%`;
+          d.style.width = `${(b.x1 - b.x0) * 100}%`;
+          d.style.height = `${(b.y1 - b.y0) * 100}%`;
+          if (st.selected && st.selected.side === side && st.selected.k === k) d.setAttribute('data-selected', '');
+          if (elsewhere(side, b)) d.setAttribute('data-elsewhere', '');
+          const tag = document.createElement('span');
+          tag.className = 'box__tag';
+          tag.textContent = String(k + 1);
+          d.append(tag);
+          return [d];
+        }),
+      );
+    }
+    renderPairs();
+    syncControls();
+  }
+
+  const elsewhere = (side: Side, b: Box) => isVideo(side) && b.idx !== st.slots[side].idx;
+  const boxTime = (side: Side, b: Box) => fmtTime((b.idx + 0.5) / (st.slots[side].fps || 30));
+
+  function swatch(rgb: number[] | null, label: string) {
+    const w = document.createElement('span');
+    w.className = 'sw';
+    const chip = document.createElement('span');
+    chip.className = 'sw__chip';
+    if (rgb) chip.style.setProperty('--sw', `rgb(${rgb.join(' ')})`);
+    else chip.setAttribute('data-empty', '');
+    const t = document.createElement('span');
+    t.className = 'sw__label';
+    t.textContent = label;
+    w.append(chip, t);
+    return w;
+  }
+
+  function renderPairs() {
+    const list = $('[data-cm-pairs]');
+    const sw = new Map((st.result?.swatches ?? []).map((s) => [s.no, s]));
+    list.replaceChildren(
+      ...st.pairs.map((p, k) => {
+        const li = document.createElement('li');
+        li.className = 'pair';
+        li.dataset.pair = String(k + 1);
+        const no = document.createElement('span');
+        no.className = 'pair__no';
+        no.textContent = `${k + 1}`;
+        const s = p.ref && p.tgt ? sw.get(k + 1) : undefined;
+        const row = document.createElement('span');
+        row.className = 'pair__swatches';
+        const arrow = () => {
+          const a = document.createElement('span');
+          a.textContent = '→';
+          a.setAttribute('aria-hidden', 'true');
+          return a;
+        };
+        row.append(swatch(s?.tgt ?? null, 'B 原始'), arrow(), swatch(s?.after ?? null, 'B 套用後'), swatch(s?.ref ?? null, 'A 參考'));
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'pair__del';
+        del.textContent = '×';
+        del.setAttribute('aria-label', `刪除第 ${k + 1} 對`);
+        del.addEventListener('click', () => removePair(k));
+        li.append(no, row, del);
+        const away = (['ref', 'tgt'] as Side[])
+          .filter((sd) => p[sd] && elsewhere(sd, p[sd]!))
+          .map((sd) => `${sd === 'ref' ? 'A' : 'B'} 的 ${boxTime(sd, p[sd]!)}`);
+        const note = [
+          !p.ref ? '還要在 A（參考）框一塊同樣的東西' : !p.tgt ? '還要在 B（要對齊的）框一塊同樣的東西' : s && !s.usable ? '框太小，請框大一點' : '',
+          away.length ? `框在 ${away.join('、')}（換格不影響框選）` : '',
+        ]
+          .filter(Boolean)
+          .join('。');
+        if (note) {
+          const n = document.createElement('span');
+          n.className = 'pair__note';
+          n.textContent = note;
+          li.append(n);
+        }
+        return li;
+      }),
+    );
+    const hint = $('[data-cm-box-hint]');
+    hint.toggleAttribute('data-has-pairs', st.pairs.length > 0);
+  }
+
+  async function addBox(side: Side, area: Omit<Box, 'id' | 'idx'>) {
+    const b: Box = { ...area, id: ++st.boxSeq, idx: st.slots[side].idx };
+    let k = st.pairs.findIndex((p) => !p[side]);
+    if (k < 0) {
+      if (st.pairs.length >= MAX_PAIRS) {
+        showError(`最多 ${MAX_PAIRS} 對。先刪掉一對（按清單上的 ×，或點框再按 Delete）再框。`);
+        return;
+      }
+      st.pairs.push({ ref: null, tgt: null });
+      k = st.pairs.length - 1;
+    }
+    showError('');
+    st.pairs[k][side] = b;
+    st.selected = null;
+    renderBoxes();
+    try {
+      await worker.call({ type: 'box', side, boxId: b.id, box: area });
+    } catch (e) {
+      showError(`框選失敗：${(e as Error).message}`);
+      return;
+    }
+    const p = st.pairs[k];
+    if (p.ref && p.tgt) recompute();
+    else say(`第 ${k + 1} 對：再到 ${side === 'ref' ? SIDE_LABEL.tgt : SIDE_LABEL.ref} 框出同樣的東西。`);
+  }
+
+  const unbox = (side: Side, b: Box | null) => {
+    if (b) worker.call({ type: 'unbox', side, boxId: b.id }).catch(() => {});
+  };
+
+  function removeBox(side: Side, k: number) {
+    const p = st.pairs[k];
+    if (!p) return;
+    const wasComplete = !!(p.ref && p.tgt);
+    unbox(side, p[side]);
+    p[side] = null;
+    if (!p.ref && !p.tgt) st.pairs.splice(k, 1);
+    st.selected = null;
+    renderBoxes();
+    if (wasComplete) recompute();
+  }
+
+  function removePair(k: number) {
+    const wasComplete = !!(st.pairs[k]?.ref && st.pairs[k]?.tgt);
+    unbox('ref', st.pairs[k]?.ref ?? null);
+    unbox('tgt', st.pairs[k]?.tgt ?? null);
+    st.pairs.splice(k, 1);
+    st.selected = null;
+    renderBoxes();
+    if (wasComplete) recompute();
+  }
+
+  function clearSideBoxes(side: Side) {
+    let changed = false;
+    for (const p of st.pairs) {
+      if (p[side]) {
+        if (p.ref && p.tgt) changed = true;
+        p[side] = null;
+      }
+    }
+    st.pairs = st.pairs.filter((p) => p.ref || p.tgt);
+    st.selected = null;
+    renderBoxes();
+    return changed;
+  }
+
+  function setupDrawing(side: Side) {
+    const layer = E[side].boxes;
+    let draw: { x: number; y: number; el: HTMLElement; id: number } | null = null;
+    let dragSplit: number | null = null;
+    const rel = (e: PointerEvent) => {
+      const r = layer.getBoundingClientRect();
+      return {
+        x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+        y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+        w: r.width,
+        h: r.height,
+      };
+    };
+    layer.addEventListener('pointerdown', (e) => {
+      if (!loaded(side) || st.slots[side].loading || e.button !== 0) return;
+      const p = rel(e);
+      // 前後分割時，靠近分割線的地方是拖分割線
+      if (side === 'tgt' && effectiveView() === 'split' && Math.abs(p.x - st.split) * p.w < 14) {
+        dragSplit = e.pointerId;
+        layer.setPointerCapture(e.pointerId);
+        return;
+      }
+      const box = document.createElement('div');
+      box.className = 'box box--drawing';
+      const used = st.pairs.findIndex((q) => !q[side]);
+      box.dataset.pair = String((used < 0 ? st.pairs.length : used) + 1);
+      layer.append(box);
+      draw = { x: p.x, y: p.y, el: box, id: e.pointerId };
+      layer.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    layer.addEventListener('pointermove', (e) => {
+      const p = rel(e);
+      if (dragSplit === e.pointerId) {
+        st.split = Math.min(0.98, Math.max(0.02, p.x));
+        showView();
+        return;
+      }
+      if (!draw || draw.id !== e.pointerId) return;
+      const x0 = Math.min(draw.x, p.x), x1 = Math.max(draw.x, p.x);
+      const y0 = Math.min(draw.y, p.y), y1 = Math.max(draw.y, p.y);
+      Object.assign(draw.el.style, { left: `${x0 * 100}%`, top: `${y0 * 100}%`, width: `${(x1 - x0) * 100}%`, height: `${(y1 - y0) * 100}%` });
+    });
+    const end = (e: PointerEvent) => {
+      if (dragSplit === e.pointerId) {
+        dragSplit = null;
+        return;
+      }
+      if (!draw || draw.id !== e.pointerId) return;
+      const p = rel(e);
+      const start = draw;
+      draw.el.remove();
+      draw = null;
+      const b = { x0: Math.min(start.x, p.x), y0: Math.min(start.y, p.y), x1: Math.max(start.x, p.x), y1: Math.max(start.y, p.y) };
+      const pic = st.slots[side].current!;
+      const tiny = (b.x1 - b.x0) * p.w < 10 || (b.y1 - b.y0) * p.h < 10;
+      if (e.type === 'pointercancel') return;
+      if (tiny) {
+        // 點一下：選取這個位置上的框（再按 Delete 刪除）
+        const hit = st.pairs.findIndex((q) => {
+          const bb = q[side];
+          return !!bb && p.x >= bb.x0 && p.x <= bb.x1 && p.y >= bb.y0 && p.y <= bb.y1;
+        });
+        st.selected = hit >= 0 ? { side, k: hit } : null;
+        renderBoxes();
+        if (hit >= 0) say(`選了 ${SIDE_LABEL[side]} 的第 ${hit + 1} 個框，按 Delete 可以刪除。`);
+        return;
+      }
+      if ((b.x1 - b.x0) * pic.width < 8 || (b.y1 - b.y0) * pic.height < 8) {
+        showError('框太小了，請框大一點（至少要涵蓋一小塊平整的區域）。');
+        return;
+      }
+      addBox(side, b);
+    };
+    layer.addEventListener('pointerup', end);
+    layer.addEventListener('pointercancel', end);
+  }
+
+  /* ── 讀素材 ─────────────────────────────────────────── */
+  const CODEC: Record<string, string> = { avc1: 'H.264', avc3: 'H.264', hvc1: 'HEVC', hev1: 'HEVC', vp09: 'VP9', av01: 'AV1' };
+  const MATRIX_LABEL: Record<string, string> = { bt709: 'BT.709', bt601: 'BT.601', bt2020: 'BT.2020', smpte240m: 'SMPTE 240M', rgb: 'RGB' };
+
+  function describeSource(src: Source) {
+    const i = src.info;
+    const size = `${fmtNum(i.width)} × ${fmtNum(i.height)}`;
+    if (i.kind === 'image') {
+      const ext = (i.name.split('.').pop() || '').toUpperCase();
+      return `${size}　${ext || '圖片'}`;
+    }
+    const parts = [size];
+    if (i.fps) parts.push(`${Math.round(i.fps * 100) / 100} fps`);
+    parts.push(`${i.duration.toFixed(1)} 秒`);
+    if (i.codec) parts.push(CODEC[i.codec.slice(0, 4)] ?? i.codec);
+    if (i.color) parts.push(`${MATRIX_LABEL[i.color.matrix] ?? i.color.matrix}${i.color.matrixTagged ? '' : '（未標示）'}`);
+    if (i.path === 'video-element') parts.push('瀏覽器播放器讀取');
+    return parts.join('　');
+  }
+
+  function updateTimebar(side: Side) {
+    const s = st.slots[side];
+    const video = isVideo(side);
+    E[side].timebar.hidden = !video;
+    if (!video) return;
+    E[side].time.max = String(Math.max(0, s.frames - 1));
+    E[side].time.value = String(s.idx);
+    const t = s.fps ? (s.idx + 0.5) / s.fps : 0;
+    const dur = s.src!.info.duration;
+    E[side].timeText.textContent = `${fmtTime(Math.min(t, dur))} / ${fmtTime(dur)}`;
+    E[side].time.setAttribute('aria-valuetext', `${fmtTime(Math.min(t, dur))}，第 ${s.idx + 1} 格，共 ${s.frames} 格`);
+  }
+
+  async function load(side: Side, file: File) {
+    const s = st.slots[side];
+    if (s.loading) return;
+    showError('');
+    s.loading = true;
+    const gen = ++s.gen;
+    E[side].busyText.textContent = '讀取中…';
+    setState();
+    say(`讀取 ${SIDE_LABEL[side]}：${file.name || '貼上的圖片'}（處理時請停在這個分頁）`);
+    let src: Source | null = null;
+    try {
+      src = await openSource(file);
+      const info = src.info;
+      let frames: Picture[] = [];
+      let current: Picture;
+      let times: number[] = [];
+      let fps = 0;
+      let count = 1;
+      let idx = 0;
+      if (info.kind === 'video') {
+        fps = info.fps ?? 30;
+        count = info.frameCount ?? Math.max(1, Math.floor(info.duration * fps));
+        idx = Math.floor(count / 2);
+        times = sampleTimes(info.duration, FRAMES_ALL);
+        E[side].busyText.textContent = `取樣 ${FRAMES_ALL} 格…`;
+        frames = await src.grab(times, { maxSide: ANALYSIS_SIDE });
+        [current] = await src.grab([(idx + 0.5) / fps], { maxSide: CURRENT_SIDE });
+      } else {
+        [current] = await src.grab([0], { maxSide: CURRENT_SIDE });
+      }
+      if (gen !== s.gen) return;
+      // 圖片只送目前這一格；影片的 12 格轉移給 worker（主執行緒用不到它們）
+      const copy = new Uint8ClampedArray(current.data);
+      await worker.call(
+        {
+          type: 'source',
+          side,
+          frames: frames.map((f) => ({ width: f.width, height: f.height, buffer: f.data.buffer })),
+          current: { width: current.width, height: current.height, buffer: copy.buffer },
+        },
+        [...frames.map((f) => f.data.buffer), copy.buffer],
+      );
+      st.slots[side].src?.close();
+      Object.assign(s, { src, name: file.name || '貼上的圖片', current, times, frames: count, fps, idx });
+      src = null;
+      drawPicture(E[side].canvas, current);
+      E[side].name.textContent = s.name;
+      E[side].meta.textContent = describeSource(s.src!);
+      const warn = s.src!.info.warnings;
+      E[side].warn.textContent = warn.join('。');
+      E[side].warn.hidden = !warn.length;
+      updateTimebar(side);
+      if (side === 'tgt') {
+        st.previewKey = '';
+        $('[data-cm-save-name]').textContent = cubeName();
+      }
+      const boxesGone = clearSideBoxes(side);
+      st.result = null;
+      st.lut = null;
+      s.loading = false;
+      setState();
+      fit(side);
+      showView();
+      renderResult();
+      if (both()) await recompute();
+      else say(`${SIDE_LABEL[side]} 已載入。再放 ${side === 'ref' ? SIDE_LABEL.tgt : SIDE_LABEL.ref}。`);
+      if (boxesGone) say(`換了素材，${SIDE_LABEL[side]} 原本的框已清除。`);
+    } catch (e) {
+      src?.close();
+      if (gen !== s.gen) return;
+      s.loading = false;
+      setState();
+      say('');
+      showError(e instanceof DecodeError ? e.message : `讀取失敗：${(e as Error).message}`);
+    }
+  }
+
+  // 拉時間軸：停下來 120 毫秒後才解碼那一格；解的時候又拉了，解完用最新的位置再解一次
+  const frameTimers: Record<Side, number> = { ref: 0, tgt: 0 };
+  const frameBusy: Record<Side, boolean> = { ref: false, tgt: false };
+  function setFrame(side: Side, idx: number) {
+    const s = st.slots[side];
+    s.idx = idx;
+    updateTimebar(side);
+    renderBoxes();
+    clearTimeout(frameTimers[side]);
+    frameTimers[side] = window.setTimeout(() => grabFrame(side), 120);
+  }
+  async function grabFrame(side: Side) {
+    const s = st.slots[side];
+    if (!s.src || frameBusy[side]) {
+      if (frameBusy[side]) frameTimers[side] = window.setTimeout(() => grabFrame(side), 120);
+      return;
+    }
+    frameBusy[side] = true;
+    const gen = s.gen;
+    const idx = s.idx;
+    try {
+      const [p] = await s.src.grab([(idx + 0.5) / s.fps], { maxSide: CURRENT_SIDE });
+      if (gen !== s.gen) return;
+      s.current = p;
+      drawPicture(E[side].canvas, p);
+      const copy = new Uint8ClampedArray(p.data);
+      await worker.call({ type: 'current', side, width: p.width, height: p.height, buffer: copy.buffer }, [copy.buffer]);
+      if (side === 'tgt') st.previewKey = '';
+      showView();
+      if (both()) await recompute();
+    } catch (e) {
+      showError(e instanceof DecodeError ? e.message : `解碼失敗：${(e as Error).message}`);
+    } finally {
+      frameBusy[side] = false;
+    }
+  }
+
+  /* ── 計算：參數、LUT、預覽；算的時候又改了，算完用最新的設定再算一次 ── */
+  async function recompute() {
+    if (!both()) return;
+    if (st.running) {
+      st.pending = true;
+      return;
+    }
+    st.running = true;
+    st.pending = false;
+    const version = ++st.version;
+    const gens = `${st.slots.ref.gen}:${st.slots.tgt.gen}`;
+    const tgtKey = `${st.slots.tgt.gen}:${st.slots.tgt.idx}`;
+    say('計算中…');
+    try {
+      const res = await worker.call({
+        type: 'match',
+        mode: currentOnly.checked ? 'current' : 'all',
+        pairs: st.pairs,
+        strength: strength(),
+        thumbs: isVideo('tgt'),
+      });
+      const r = res.result!;
+      if (gens !== `${st.slots.ref.gen}:${st.slots.tgt.gen}`) return;
+      st.result = r;
+      st.lut = new Float32Array(r.lut);
+      drawPicture(afterCanvas, { width: r.preview.width, height: r.preview.height, data: new Uint8ClampedArray(r.preview.buffer) });
+      st.previewKey = tgtKey;
+      setState();
+      showView();
+      renderResult();
+      renderPairs();
+      const basis = r.basis === 'boxes' ? `以 ${r.boxPairs} 對框選為準` : '整張畫面的保守估計';
+      if (version === st.version) say(`已更新：${basis}（計算 ${((res.ms ?? 0) / 1000).toFixed(2)} 秒）。`);
+      root.dataset.checksum = r.checksum;
+    } catch (e) {
+      say('');
+      showError(`計算失敗：${(e as Error).message}`);
+    } finally {
+      st.running = false;
+      if (st.pending) {
+        st.pending = false;
+        recompute();
+      }
+    }
+  }
+
+  /* ── 下載 .cube：在這台電腦上產生檔案，不經過網路 ─────────── */
+  const ascii = (s: string) =>
+    s
+      .replace(/\.[^./\\]+$/, '')
+      .normalize('NFKD')
+      .replace(/[^A-Za-z0-9._-]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^[-.]+|[-.]+$/g, '')
+      .slice(0, 60);
+  function cubeName() {
+    const base = ascii(st.slots.tgt.name);
+    return `colormatch-${base || 'clip'}.cube`;
+  }
+  function download() {
+    if (!st.lut) return;
+    showError('');
+    const title = `Color match ${ascii(st.slots.tgt.name) || 'B'} to ${ascii(st.slots.ref.name) || 'A'}`;
+    const blob = new Blob([toCube(st.lut, LUT_SIZE, title)], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = cubeName();
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    say(`已下載「${a.download}」。套在 ${SIDE_LABEL.tgt} 的片段上。`);
+  }
+
+  function reset() {
+    for (const k of Object.keys(DEFAULTS) as Key[]) ranges[k].value = String(DEFAULTS[k]);
+    currentOnly.checked = false;
+    syncControls();
+    recompute();
+  }
+
+  /* ── 事件 ───────────────────────────────────────────── */
+  for (const b of $$<HTMLButtonElement>('[data-cm-pick]')) {
+    b.addEventListener('click', () => {
+      st.pickSide = b.dataset.cmPick as Side;
+      fileInput.click();
+    });
+  }
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files?.[0];
+    if (f) load(st.pickSide, f);
+    fileInput.value = '';
+  });
+
+  const isMedia = (f: File) => !f.type || f.type.startsWith('video/') || f.type.startsWith('image/');
+  const firstEmpty = (): Side | null => (!loaded('ref') && !st.slots.ref.loading ? 'ref' : !loaded('tgt') && !st.slots.tgt.loading ? 'tgt' : null);
+
+  // 拖曳：拖到哪一邊就放哪一邊；拖到工具區的其他地方，放進第一個空的
+  let dragDepth = 0;
+  const dragSide = (e: DragEvent): Side | null => {
+    const s = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-cm-slot]');
+    return s ? (s.dataset.cmSlot as Side) : null;
+  };
+  root.addEventListener('dragenter', (e) => {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    dragDepth++;
+  });
+  root.addEventListener('dragover', (e) => {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    const side = dragSide(e);
+    for (const s of ['ref', 'tgt'] as Side[]) E[s].slot.toggleAttribute('data-drag', s === side);
+  });
+  root.addEventListener('dragleave', () => {
+    if (--dragDepth <= 0) {
+      dragDepth = 0;
+      for (const s of ['ref', 'tgt'] as Side[]) E[s].slot.removeAttribute('data-drag');
+    }
+  });
+  root.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    for (const s of ['ref', 'tgt'] as Side[]) E[s].slot.removeAttribute('data-drag');
+    const files = [...(e.dataTransfer?.files ?? [])].filter(isMedia);
+    if (!files.length) {
+      showError('沒有收到影片或圖片檔。');
+      return;
+    }
+    const side = dragSide(e) ?? firstEmpty();
+    if (!side) {
+      showError('兩邊都有素材了：請拖到 A 或 B 的畫面上替換。');
+      return;
+    }
+    load(side, files[0]);
+    // 一次拖兩個檔案到空白處：第二個放進另一邊
+    const other: Side = side === 'ref' ? 'tgt' : 'ref';
+    if (files[1] && !dragSide(e) && !loaded(other)) load(other, files[1]);
+  });
+
+  // ⌘V／Ctrl+V 貼上圖片：放進第一個空的那一邊
+  document.addEventListener('paste', (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || (t instanceof HTMLInputElement && t.type === 'text') || t instanceof HTMLTextAreaElement)) return;
+    const item = [...(e.clipboardData?.items ?? [])].find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+    const f = item?.getAsFile();
+    if (!f) return;
+    e.preventDefault();
+    const side = firstEmpty();
+    if (!side) {
+      showError('兩邊都有素材了：要替換請按「換一個」。');
+      return;
+    }
+    load(side, f);
+  });
+
+  for (const side of ['ref', 'tgt'] as Side[]) {
+    setupDrawing(side);
+    E[side].time.addEventListener('input', () => setFrame(side, Number(E[side].time.value)));
+  }
+
+  for (const b of $$<HTMLButtonElement>('[data-cm-view]')) {
+    b.addEventListener('click', () => {
+      st.view = b.dataset.cmView as View;
+      showView();
+    });
+  }
+  for (const k of Object.keys(DEFAULTS) as Key[]) {
+    ranges[k].addEventListener('input', () => {
+      syncControls();
+      recompute();
+    });
+  }
+  currentOnly.addEventListener('change', () => recompute());
+  resetBtn.addEventListener('click', reset);
+  downloadBtn.addEventListener('click', download);
+  clearBoxesBtn.addEventListener('click', () => {
+    const had = completePairs() > 0;
+    for (const p of st.pairs) {
+      unbox('ref', p.ref);
+      unbox('tgt', p.tgt);
+    }
+    st.pairs = [];
+    st.selected = null;
+    renderBoxes();
+    if (had) recompute();
+  });
+
+  // 選了框之後按 Delete／Backspace 刪除
+  document.addEventListener('keydown', (e) => {
+    if (!st.selected || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement)) return;
+    e.preventDefault();
+    removeBox(st.selected.side, st.selected.k);
+  });
+
+  let resizeFrame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      fit('ref');
+      fit('tgt');
+    });
+  });
+
+  // 防止把檔案拖到工具區外面時，瀏覽器直接開啟它（離開本頁）
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => e.preventDefault());
+
+  setState();
+  renderResult();
+  showView();
+}

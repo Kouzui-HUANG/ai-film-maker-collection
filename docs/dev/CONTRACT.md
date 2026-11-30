@@ -23,6 +23,12 @@
 | `src/scripts/denoise/grades.js` | 色雜訊等級：門檻 `GRADE_STEPS`、1～5 級的名稱與說明 `GRADES`、`gradeLevel(score)`。工具與頁面說明共用，純資料 |
 | `src/scripts/denoise/denoise.worker.js` | 在 Web Worker 裡跑 denoise-core（訊息 `load` / `run` / `layer` / `clear`；`run` 帶 `radius`、`blotch`、`mottle`、`protect`；`load` 回原圖、`run` 回降噪結果的 `noise`）；頁面載入時建立、不 terminate，所以載完頁面後離線也能用 |
 | `src/scripts/denoise/app.ts` | `/resource/ai-image-denoise/` 的互動 `setupDenoise(root)`：讀圖（選檔／拖曳／貼上）、色雜訊等級（原圖與降噪後）、檢視、縮放、比較、降噪、儲存與複製；DOM 契約是頁面上的 `data-dn-*`，上限 `MAX_PIXELS`、預設值 `DEFAULTS`。**不得有任何網路請求，也不送工具操作給 GA** |
+| `src/scripts/colormatch/color-core.js` | AI 影片色彩對齊的演算法：Oklab 轉換、取樣 `samplePixels`／`mergeSamples`、整張畫面模式 `analyzeSamples`＋`matchAnalyses`（區塊重抽收斂＋上限 `SHRINK_C` / `TONE_CAP` / `CAST_CAP` / `SAT_CAP`）、框選模式 `matchBoxPairs`（每一對取中位數 `sampleMedian`，不收斂）、`makeTransform`、`bakeLut`（33³）、四面體套用、`toCube` / `parseCube`、`describeMatch`。純函式，無 DOM、無網路，Node 可 import |
+| `src/scripts/colormatch/matcher.js` | 色彩對齊的工作狀態 `createMatcher()`：`setSource(side, frames, current)` / `setCurrent` / `match({ mode, pairs, strength, thumbs })`（回傳 LUT、預覽、縮圖、每一對的色塊、白話摘要的數字）；整支取樣 `FRAMES_ALL` 格、每格長邊 `ANALYSIS_SIDE`；`lutChecksum`。純邏輯，Node 可 import |
+| `src/scripts/colormatch/yuv.js` | YUV → RGB（輸出解析度＝色度平面；矩陣 709／601／2020，limited／full，8～12 bit）、H.264 SPS 的 VUI 色彩標記解析、沒標示時的預設（不論解析度一律 709、limited，照 CapCut／剪映的實測）、Safari 範圍擴張的還原 `unexpandLuts`。純函式 |
+| `src/scripts/colormatch/decode.ts` | `openSource(file)` 回傳 `{ info, grab(times, { maxSide }), close() }`：影片走 mp4box（動態 import）＋WebCodecs，矩陣看 SPS／`colr`、不看解碼器回報的值；不行時退回 `<video>`＋canvas（`info.path` 與 `warnings` 會寫明）；圖片先拿掉 ICC 再解碼。逾時與看門狗避免背景分頁卡住 |
+| `src/scripts/colormatch/colormatch.worker.js` | 在 Web Worker 裡跑 matcher（訊息 `source` / `current` / `box` / `unbox` / `clear` / `match`；框選在畫框當下取樣快取）；頁面載入時建立 |
+| `src/scripts/colormatch/app.ts` | `/resource/ai-video-color-match/` 的互動 `setupColorMatch(root)`：兩邊放素材（選檔／拖曳／貼上）、時間軸選格、框選（最多 `MAX_PAIRS` 對）、原始／套用後／前後分割、強度滑桿（`DEFAULTS`）、縮圖、下載 .cube；DOM 契約是頁面上的 `data-cm-*`，根元素 `data-checksum` 是目前 LUT 的 checksum（測試用）。**不得有任何網路請求，也不送工具操作給 GA** |
 | `src/content.config.ts` | 四個 collection 的 schema（creators / works / posts / events） |
 | `src/layouts/BaseLayout.astro` | 報頭、nav、footer、Organization + WebSite + BreadcrumbList schema 引擎 |
 | `src/components/Analytics.astro` | GA4（`SITE.gaId` 空則不載） |
@@ -138,7 +144,7 @@ d.creatorById / d.workById / d.postByUrlSlug / d.eventById
 | **static** | `src/pages/about.astro`、`src/pages/contact.astro`、`src/pages/privacy.astro`、`src/pages/404.astro`、`src/pages/sitemap.astro`、`src/pages/rss.xml.js` |
 | **scripts** | `scripts/new-work.mjs`、`scripts/check-integrity.mjs`、`.github/workflows/deploy.yml`、`README.md` |
 | **home+index**（第二階段，等前四位完成） | `src/pages/index.astro`、`src/pages/tool/[slug].astro`、`src/pages/genre/[slug].astro` |
-| **resources**（2026-11-25 新增） | `src/pages/resources/index.astro`、`src/pages/resource/<slug>.astro`（每個工具一頁手寫）、`src/components/CalcField.astro`、`src/data/resources.mjs`、`src/data/cost-calculator.ts`、`src/scripts/denoise/*`（AI 圖片降噪）、`src/assets/resources/<slug>.jpg`（1600×900 封面） |
+| **resources**（2026-11-25 新增） | `src/pages/resources/index.astro`、`src/pages/resource/<slug>.astro`（每個工具一頁手寫）、`src/components/CalcField.astro`、`src/data/resources.mjs`、`src/data/cost-calculator.ts`、`src/scripts/denoise/*`（AI 圖片降噪）、`src/scripts/colormatch/*`（AI 影片色彩對齊；依賴 `mp4box`）、`src/assets/resources/<slug>.jpg`（1600×900 封面） |
 
 ## 6. Schema（JSON-LD）對照
 

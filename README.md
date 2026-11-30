@@ -10,7 +10,7 @@ A curated directory of Taiwanese AI filmmakers: their AI short films, animations
 - [作品](https://hallucination28.com/works/)：AI 短片、AI 動畫、AI MV、AI 廣告與實驗片，逐部標註創作者與使用工具
 - [專欄與教學](https://hallucination28.com/posts/)：AI 短劇等產業專欄，以及 AI 影片製作教學
 - [活動與比賽](https://hallucination28.com/events/)：台灣與海外的 AI 影片比賽、徵件、工作坊與放映
-- [工具資源](https://hallucination28.com/resources/)：AI 影片算力成本試算器、AI 圖片色雜訊降噪等給創作者與發案方的實用工具
+- [工具資源](https://hallucination28.com/resources/)：AI 影片算力成本試算器、AI 圖片色雜訊降噪、AI 影片色彩對齊（輸出 LUT）等給創作者與發案方的實用工具
 
 以下是給協作者的開發與維護文件（Astro 6 static × 原生 CSS × GitHub Pages）。
 
@@ -146,6 +146,7 @@ node scripts/new-work.mjs https://www.youtube.com/watch?v=XXXXXXXXXXX --creator 
 3. 填了 `basedOn` 的工具，依據文章的頁面會在封面下方自動出現「相關工具」框。
 4. 改試算器的模型單價或情境時，改 `src/data/cost-calculator.ts`（`MODELS` / `PRICE_DATE` / `PRESETS`），並更新 `resources.mjs` 的 `updated` 與 `dataDate`。
 5. **AI 圖片降噪**（`/resource/ai-image-denoise/`）完全在瀏覽器裡執行：演算法在 `src/scripts/denoise/denoise-core.js`，由 `denoise.worker.js` 在 Web Worker 裡跑，頁面互動在 `app.ts`。這三個檔案都不能出現 `fetch`、XHR、`sendBeacon` 或外部網址，工具的按鈕也不要加 `data-ga-cta`——頁面上寫著「圖片不會上傳、工具操作不送統計」，改動時要守住。上限與預設值在 `app.ts` 的 `MAX_PIXELS` / `DEFAULTS`，頁面說明文字裡也寫了同樣的數字，兩邊一起改。色雜訊等級的門檻與每級文字只在 `grades.js`（頁面說明和工具都讀它）；量法在 `denoise-core.js` 的 `measureNoise`，改了量法要重新校準門檻。亮度斑駁（`run` 的 `mottle`）是 0 時，輸出必須和只有色雜訊時逐位元相同：改 `createDenoiser` 後用舊版比對 checksum。
+6. **AI 影片色彩對齊**（`/resource/ai-video-color-match/`）也完全在瀏覽器裡執行，隱私規則和降噪相同，`npm run check` 會掃 `src/scripts/denoise/`、`src/scripts/colormatch/` 的程式碼，出現網路請求或外部網址就報錯。讀片在 `decode.ts`（mp4box 拆封裝＋WebCodecs 取原始 YUV；`yuv.js` 依影片標示的矩陣與範圍轉 RGB，並還原 Safari 擴張過的範圍；退路是 `<video>`＋canvas），演算法在 `color-core.js`，狀態與快取在 `matcher.js`，由 `colormatch.worker.js` 在 Web Worker 裡跑，頁面互動在 `app.ts`。整張畫面模式的收斂與上限（`color-core.js` 的 `SHRINK_C` / `TONE_CAP` / `CAST_CAP` / `SAT_CAP`）是用合成測試校準的，改了要重跑校準；每格取樣數與區塊的算法在 `matcher.js`，也會影響收斂強度。設計與實測紀錄在 `docs/plans/2026-11-29-ai-video-color-match-design.md`。
 
 ## 部署到 GitHub Pages
 
