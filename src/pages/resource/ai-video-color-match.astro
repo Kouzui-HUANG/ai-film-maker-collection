@@ -127,11 +127,12 @@ const SLOTS = [
                   <div class="slot__wrap" data-cm-wrap={s.side}>
                     <canvas class="slot__canvas" data-cm-canvas={`${s.side}-orig`} aria-label={`${s.label}的畫面`}></canvas>
                     {s.side === 'tgt' && <canvas class="slot__canvas slot__canvas--after" data-cm-canvas="tgt-after" aria-label="套用 LUT 後的畫面" hidden></canvas>}
+                    {s.side === 'tgt' && <canvas class="slot__canvas" data-cm-canvas="tgt-ref" aria-label="參考（A）的畫面，和要對齊的分割對照" hidden></canvas>}
                     {s.side === 'tgt' && (
                       <div class="slot__split" data-cm-split hidden>
                         <span class="slot__split-line"></span>
-                        <span class="slot__split-tag slot__split-tag--l">原始</span>
-                        <span class="slot__split-tag slot__split-tag--r">套用後</span>
+                        <span class="slot__split-tag slot__split-tag--l">A 參考</span>
+                        <span class="slot__split-tag slot__split-tag--r" data-cm-split-right>B 套用後</span>
                       </div>
                     )}
                     <div class="slot__boxes" data-cm-boxes={s.side}></div>
@@ -154,12 +155,19 @@ const SLOTS = [
                     />
                     <span class="slot__time-text" data-cm-time-text={s.side}></span>
                   </div>
+                  <p class="slot__anchor" data-cm-anchor={s.side} hidden>
+                    <span data-cm-anchor-text={s.side}></span>
+                    <button type="button" class="slot__anchor-jump" data-cm-anchor-jump={s.side} hidden>跳到這一格</button>
+                  </p>
                   {s.side === 'tgt' && (
-                    <div class="slot__views" role="group" aria-label="要對齊的畫面顯示" data-cm-views>
-                      <button type="button" class="cm__seg" data-cm-view="orig" aria-pressed="false">原始</button>
-                      <button type="button" class="cm__seg" data-cm-view="after" aria-pressed="true">套用後</button>
-                      <button type="button" class="cm__seg" data-cm-view="split" aria-pressed="false">前後分割</button>
+                    <div class="slot__viewbar">
+                      <div class="slot__views" role="group" aria-label="要對齊的畫面顯示" data-cm-views>
+                        <button type="button" class="cm__seg" data-cm-view="orig" aria-pressed="false">原始</button>
+                        <button type="button" class="cm__seg" data-cm-view="after" aria-pressed="true">套用後</button>
+                      </div>
+                      <button type="button" class="cm__seg cm__compare" data-cm-compare aria-pressed="false">和參考分割對照</button>
                     </div>
+                    <p class="slot__compare-note" data-cm-compare-note hidden>左半是 A（參考），右半是 B。在畫面上拖曳可以移動分割線；要框選請先關掉分割對照。</p>
                   )}
                   <p class="slot__warn" data-cm-warn={s.side} hidden></p>
                 </div>
@@ -364,10 +372,13 @@ const SLOTS = [
               <strong>支援的格式</strong>：MP4、MOV 裡的 H.264、HEVC（一般的 SDR 影片），以及 PNG、JPEG、WebP。HDR（PQ／HLG）、ProRes 不支援；WebM 等其他格式會改由瀏覽器播放器讀，顏色僅供參考。圖片內嵌的色彩描述檔（ICC）會被忽略，照原始數值計算。
             </li>
             <li>
+              <strong>參考是圖片、要對齊的是影片時（例如圖生影片）</strong>：影片裡只有和參考同一刻的那一格能拿來對照。工具會自動停在和參考最像的那一格（圖生影片通常是第一格），並在時間軸下方標明；請在那一格框選。在人轉頭、走動或光線已經變了的格框選，工具會把這些變化當成色差，整支調錯方向，這時配對清單會提醒你回到那一格重框。
+            </li>
+            <li>
               <strong>處理時請停在這個分頁</strong>：切到別的分頁時，瀏覽器可能暫停影片解碼，回來就會繼續；太久沒有回應時工具會停下來並提示。
             </li>
             <li>
-              <strong>結果是近似值</strong>：兩段內容不同，沒有標準答案。請用「前後分割」和下面的縮圖確認整支都合理，再用滑桿調力道。
+              <strong>結果是近似值</strong>：兩段內容不同，沒有標準答案。請用「和參考分割對照」切換「原始」與「套用後」，看哪一個和參考接近，再用下面的縮圖確認整支都合理，最後用滑桿調力道。
             </li>
             <li>
               <strong>下載套用好的影片</strong>：目前只支援電腦版的 Chrome 和 Edge，片段最長 30 秒（剪好的單顆鏡頭）。影片會用 H.264 重新壓縮一次，位元率約原檔 3 倍，和「原檔套 LUT」的理論值平均只差不到 1 ΔE，但檔案會比原檔大；之後還要調色或在意畫質，請用 LUT。輸出的影片一律標成 BT.709，聲音原封不動、和畫面對齊。在我們的測試電腦上，處理時間約是片段長度的五分之一（720p）到一半（1080p），電腦較慢時會更久；處理時請停在這個分頁。
@@ -597,7 +608,7 @@ const SLOTS = [
     display: none;
   }
 
-  /* 前後分割：套用後的那張從分割線右邊開始 */
+  /* 和參考分割對照：參考（A）蓋在分割線左邊，右邊是 B（原始或套用後） */
   .slot__split {
     position: absolute;
     inset: 0;
@@ -647,6 +658,9 @@ const SLOTS = [
     position: absolute;
     inset: 0;
     cursor: crosshair;
+  }
+  .slot[data-compare] .slot__boxes {
+    cursor: ew-resize;
   }
   .cm:not([data-state='ready']):not([data-state='partial']) .slot__boxes {
     cursor: default;
@@ -806,6 +820,26 @@ const SLOTS = [
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
+  .slot__anchor {
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+  .slot__anchor[hidden],
+  .slot__anchor-jump[hidden] {
+    display: none;
+  }
+  .slot__anchor-jump {
+    margin-left: 6px;
+    padding: 0;
+    font: inherit;
+    color: var(--link);
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
   .slot__warn {
     font-size: var(--fs-xs);
     line-height: 1.6;
@@ -817,10 +851,27 @@ const SLOTS = [
     display: none;
   }
 
-  /* 原始｜套用後｜前後分割：相連的三格，選中的反白 */
+  /* 原始｜套用後：相連的兩格，選中的反白；旁邊是「和參考分割對照」的開關 */
+  .slot__viewbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+  }
+  .slot:not([data-loaded]) .slot__viewbar {
+    display: none;
+  }
   .slot__views {
     display: inline-flex;
     align-self: flex-start;
+  }
+  .slot__compare-note {
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .slot__compare-note[hidden] {
+    display: none;
   }
   .cm__seg {
     min-height: 40px;
@@ -943,6 +994,23 @@ const SLOTS = [
     font-size: var(--fs-xs);
     line-height: 1.5;
     color: var(--muted);
+  }
+  .cm :global(.pair__note--warn) {
+    padding: 6px 10px;
+    color: var(--ink);
+    background: var(--paper-alt);
+    border-left: 3px solid var(--accent);
+  }
+  .cm :global(.pair__jump) {
+    padding: 0;
+    font: inherit;
+    color: var(--link);
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    white-space: nowrap;
   }
   .cm :global(.pair__del) {
     min-width: 32px;

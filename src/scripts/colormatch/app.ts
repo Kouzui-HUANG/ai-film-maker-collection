@@ -1,5 +1,5 @@
 /**
- * app.ts — /resource/ai-video-color-match/ 的互動：放素材、選格、框選、前後對照、微調、下載 .cube 或套用好的影片／圖片
+ * app.ts — /resource/ai-video-color-match/ 的互動：放素材、選格、框選、原始／套用後與參考分割對照、微調、下載 .cube 或套用好的影片／圖片
  *
  * 隱私：影片與圖片只在這個分頁裡。讀檔在 decode.ts（mp4box＋WebCodecs，或 <video> 退路），計算在
  * colormatch.worker.js，下載是本機 blob 網址；整條路上沒有 fetch、XHR、sendBeacon，也不送任何工具操作給 GA。
@@ -22,8 +22,8 @@ export const CURRENT_SIDE = 960;
 export const DEFAULTS = { total: 100, tone: 100, cast: 100, sat: 100 } as const;
 
 type Side = 'ref' | 'tgt';
-type View = 'orig' | 'after' | 'split';
-type Box = { x0: number; y0: number; x1: number; y1: number; id: number; idx: number };
+type View = 'orig' | 'after';
+type Box = { x0: number; y0: number; x1: number; y1: number; id: number; idx: number; far?: boolean };
 type Pair = { ref: Box | null; tgt: Box | null };
 type Key = keyof typeof DEFAULTS;
 type Swatch = { no: number; ref: number[]; tgt: number[]; after: number[]; usable: boolean };
@@ -48,6 +48,47 @@ type Result = {
 type Reply = { id: number; ok: boolean; ms?: number; result?: Result; error?: string };
 
 const SIDE_LABEL: Record<Side, string> = { ref: 'A（參考）', tgt: 'B（要對齊的）' };
+
+/*
+ * 一邊是圖片、一邊是影片（例如圖生影片：參考是輸入圖，要對齊的是生成的影片）：
+ * 影片裡和圖片最像的那一格，才是兩邊「同一刻」。框選要在那一格框，否則會把鏡頭裡的動作、光線變化
+ * （轉頭、走近窗邊）當成色差，整支調錯方向（2026-12-01 使用者實測 Kling 圖生影片時遇到）。
+ * 比法：兩邊縮成 48×27 格的 RGB 平均，距離＝各格 RGB 差的平均 /255。實測同一來源的第一格約 0.01，
+ * 鏡頭裡人在動時一路升到 0.04～0.37，完全不同的場景約 0.3。
+ */
+const GRID_W = 48;
+const GRID_H = 27;
+/** 最像的那一格低於這個距離，才當成同一個畫面（會自動跳過去、框錯格時提醒） */
+const SAME_SCENE = 0.12;
+/** 框所在那一格比最像的那一格多出這麼多，就提醒 */
+const FAR_MARGIN = 0.05;
+type Anchor = { side: Side; idx: number; dist: number; grid: Float32Array; key: string };
+
+function gridOf(p: { width: number; height: number; data: Uint8ClampedArray }): Float32Array {
+  const sum = new Float32Array(GRID_W * GRID_H * 3);
+  const cnt = new Float32Array(GRID_W * GRID_H);
+  for (let y = 0; y < p.height; y++) {
+    const gy = Math.floor((y * GRID_H) / p.height);
+    for (let x = 0; x < p.width; x++) {
+      const g = gy * GRID_W + Math.floor((x * GRID_W) / p.width);
+      const i = (y * p.width + x) * 4;
+      sum[g * 3] += p.data[i];
+      sum[g * 3 + 1] += p.data[i + 1];
+      sum[g * 3 + 2] += p.data[i + 2];
+      cnt[g]++;
+    }
+  }
+  for (let g = 0; g < cnt.length; g++) for (let c = 0; c < 3; c++) sum[g * 3 + c] /= cnt[g] || 1;
+  return sum;
+}
+function gridDist(a: Float32Array, b: Float32Array): number {
+  let d = 0;
+  for (let g = 0; g < GRID_W * GRID_H; g++) {
+    const r = a[g * 3] - b[g * 3], gg = a[g * 3 + 1] - b[g * 3 + 1], bb = a[g * 3 + 2] - b[g * 3 + 2];
+    d += Math.sqrt(r * r + gg * gg + bb * bb);
+  }
+  return d / (GRID_W * GRID_H) / 255;
+}
 const BAND = ['暗部', '中間調', '亮部'];
 
 /* ── worker：整個分頁一個，載入頁面就建立 ─────────────────── */
@@ -92,11 +133,12 @@ interface Slot {
   frames: number;       // 時間軸的格數
   fps: number;
   idx: number;          // 目前這一格
+  userMoved: boolean;   // 使用者自己拉過時間軸或點過縮圖（自動對到最像的那一格就不再動它）
   loading: boolean;
   gen: number;
 }
 
-const emptySlot = (): Slot => ({ src: null, file: null, name: '', current: null, times: [], frames: 1, fps: 0, idx: 0, loading: false, gen: 0 });
+const emptySlot = (): Slot => ({ src: null, file: null, name: '', current: null, times: [], frames: 1, fps: 0, idx: 0, userMoved: false, loading: false, gen: 0 });
 
 export function setupColorMatch(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
@@ -140,16 +182,25 @@ export function setupColorMatch(root: HTMLElement) {
     time: $<HTMLInputElement>(`[data-cm-time="${side}"]`),
     timeText: $(`[data-cm-time-text="${side}"]`),
     busyText: $(`[data-cm-busy-text="${side}"]`),
+    anchor: $(`[data-cm-anchor="${side}"]`),
+    anchorText: $(`[data-cm-anchor-text="${side}"]`),
+    anchorJump: $<HTMLButtonElement>(`[data-cm-anchor-jump="${side}"]`),
   });
   const E = { ref: el('ref'), tgt: el('tgt') };
   const afterCanvas = $<HTMLCanvasElement>('[data-cm-canvas="tgt-after"]');
+  const refCanvas = $<HTMLCanvasElement>('[data-cm-canvas="tgt-ref"]');
   const splitEl = $('[data-cm-split]');
+  const splitRight = $('[data-cm-split-right]');
+  const compareBtn = $<HTMLButtonElement>('[data-cm-compare]');
+  const compareNote = $('[data-cm-compare-note]');
 
   const st = {
     slots: { ref: emptySlot(), tgt: emptySlot() } as Record<Side, Slot>,
     pairs: [] as Pair[],
     selected: null as { side: Side; k: number } | null,
     view: 'after' as View,
+    /** 和參考分割對照：分割線左邊蓋上 A（參考），右邊是 B（原始或套用後） */
+    compare: false,
     split: 0.5,
     result: null as Result | null,
     lut: null as Float32Array | null,
@@ -163,6 +214,8 @@ export function setupColorMatch(root: HTMLElement) {
     exportSupport: null as ExportSupport | null,
     /** 輸出中：按「取消」時 abort */
     exporting: null as AbortController | null,
+    /** 一邊是圖片、一邊是影片時：影片裡和圖片最像的那一格 */
+    anchor: null as Anchor | null,
   };
 
   /* ── 小工具 ─────────────────────────────────────────── */
@@ -218,6 +271,8 @@ export function setupColorMatch(root: HTMLElement) {
       b.disabled = !loaded('tgt') || (v !== 'orig' && !ready);
       b.setAttribute('aria-pressed', String(v === effectiveView()));
     }
+    compareBtn.disabled = !both();
+    compareBtn.setAttribute('aria-pressed', String(comparing()));
     // 下一個該框哪一邊
     const open = st.pairs.find((p) => !p.ref || !p.tgt);
     const next: Side | null = open ? (open.ref ? 'tgt' : 'ref') : null;
@@ -243,15 +298,46 @@ export function setupColorMatch(root: HTMLElement) {
     c.getContext('2d')!.putImageData(new ImageData(p.data, p.width, p.height), 0, 0);
   }
 
-  /* ── 要對齊的那一邊：原始／套用後／前後分割 ───────────────── */
+  /* ── 要對齊的那一邊：原始／套用後，可以和參考分割對照 ─────────────── */
   const previewReady = () => !!st.result && st.previewKey === `${st.slots.tgt.gen}:${st.slots.tgt.idx}`;
   const effectiveView = (): View => (previewReady() ? st.view : 'orig');
+  const comparing = () => st.compare && both();
+
+  // 參考（A）目前這一格畫進 B 的畫面大小（等比例放大到蓋滿、置中裁切）；A 或 B 的格換了才重畫
+  let refDrawn: { pic: Picture | null; w: number; h: number } = { pic: null, w: 0, h: 0 };
+  function drawRefLayer() {
+    const a = st.slots.ref.current;
+    const b = st.slots.tgt.current;
+    if (!a || !b) return;
+    if (refDrawn.pic === a && refDrawn.w === b.width && refDrawn.h === b.height) return;
+    const tmp = document.createElement('canvas');
+    tmp.width = a.width;
+    tmp.height = a.height;
+    tmp.getContext('2d')!.putImageData(new ImageData(a.data, a.width, a.height), 0, 0);
+    refCanvas.width = b.width;
+    refCanvas.height = b.height;
+    const s = Math.max(b.width / a.width, b.height / a.height);
+    const w = a.width * s;
+    const h = a.height * s;
+    const ctx = refCanvas.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tmp, (b.width - w) / 2, (b.height - h) / 2, w, h);
+    refDrawn = { pic: a, w: b.width, h: b.height };
+  }
+
   function showView() {
     const v = effectiveView();
+    const cmp = comparing();
     afterCanvas.hidden = v === 'orig';
-    afterCanvas.style.clipPath = v === 'split' ? `inset(0 0 0 ${st.split * 100}%)` : '';
-    splitEl.hidden = v !== 'split';
+    afterCanvas.style.clipPath = '';
+    if (cmp) drawRefLayer();
+    refCanvas.hidden = !cmp;
+    refCanvas.style.clipPath = cmp ? `inset(0 ${(1 - st.split) * 100}% 0 0)` : '';
+    splitEl.hidden = !cmp;
     splitEl.style.setProperty('--split', `${st.split * 100}%`);
+    splitRight.textContent = v === 'orig' ? 'B 原始' : 'B 套用後';
+    compareNote.hidden = !cmp;
+    E.tgt.slot.toggleAttribute('data-compare', cmp);
     syncControls();
   }
 
@@ -453,6 +539,23 @@ export function setupColorMatch(root: HTMLElement) {
           n.textContent = note;
           li.append(n);
         }
+        const farSide = (['ref', 'tgt'] as Side[]).find((sd) => p[sd]?.far);
+        if (farSide && st.anchor) {
+          const w = document.createElement('span');
+          w.className = 'pair__note pair__note--warn';
+          w.textContent = `${farSide === 'ref' ? 'A' : 'B'} 的框所在那一格和參考差很多（人或鏡頭在動），可能把動作、光線的變化當成色差，結果會調錯方向。建議刪掉這一對，到和參考最像的那一格重框。`;
+          const jump = document.createElement('button');
+          jump.type = 'button';
+          jump.className = 'pair__jump';
+          jump.textContent = `跳到 ${anchorTime()}`;
+          const a = st.anchor;
+          jump.addEventListener('click', () => {
+            E[a.side].time.value = String(a.idx);
+            setFrame(a.side, a.idx);
+          });
+          w.append(' ', jump);
+          li.append(w);
+        }
         return li;
       }),
     );
@@ -460,8 +563,65 @@ export function setupColorMatch(root: HTMLElement) {
     hint.toggleAttribute('data-has-pairs', st.pairs.length > 0);
   }
 
+  /** 一邊是圖片、一邊是影片時，找影片裡和圖片最像的那一格；使用者還沒動過時間軸、也還沒框時，自動跳過去 */
+  async function findAnchor() {
+    st.anchor = null;
+    const vSide: Side | null = isVideo('ref') && !isVideo('tgt') ? 'ref' : isVideo('tgt') && !isVideo('ref') ? 'tgt' : null;
+    if (!vSide || !both()) return;
+    const iSide: Side = vSide === 'ref' ? 'tgt' : 'ref';
+    const v = st.slots[vSide];
+    const key = `${st.slots.ref.gen}:${st.slots.tgt.gen}`;
+    const last = v.frames - 1;
+    const fromTime = (t: number) => Math.min(last, Math.max(0, Math.round(t * v.fps - 0.5)));
+    const idxs = [...new Set([0, ...sampleTimes(v.src!.info.duration, FRAMES_ALL).map(fromTime), last, v.idx])].sort((a, b) => a - b);
+    let pics: Picture[];
+    try {
+      pics = await v.src!.grab(idxs.map((i) => (i + 0.5) / v.fps), { maxSide: 192 });
+    } catch {
+      return; // 找不到也沒關係，維持原本的格
+    }
+    if (key !== `${st.slots.ref.gen}:${st.slots.tgt.gen}` || pics.length !== idxs.length) return;
+    const ig = gridOf(st.slots[iSide].current!);
+    const dists = pics.map((p) => gridDist(ig, gridOf(p)));
+    let k = 0;
+    for (let i = 1; i < dists.length; i++) if (dists[i] < dists[k]) k = i;
+    st.anchor = { side: vSide, idx: idxs[k], dist: dists[k], grid: ig, key };
+    const curDist = dists[idxs.indexOf(v.idx)];
+    const boxed = st.pairs.some((p) => p[vSide]);
+    if (!v.userMoved && !boxed && idxs[k] !== v.idx && dists[k] < SAME_SCENE && dists[k] < curDist * 0.8) {
+      E[vSide].time.value = String(idxs[k]);
+      setFrame(vSide, idxs[k], false);
+    }
+    renderAnchor();
+  }
+
+  /** 影片那一邊的時間軸下面：和參考最像的是哪一格；不在那一格時給「跳到這一格」 */
+  function renderAnchor() {
+    for (const side of ['ref', 'tgt'] as Side[]) {
+      const a = st.anchor;
+      const show = !!a && a.side === side && a.dist < SAME_SCENE && a.key === `${st.slots.ref.gen}:${st.slots.tgt.gen}`;
+      E[side].anchor.hidden = !show;
+      if (!show) continue;
+      const here = st.slots[side].idx === a!.idx;
+      E[side].anchorText.textContent = here
+        ? `這一格（${anchorTime()}）和 ${side === 'ref' ? 'B' : 'A'} 最像，兩邊是同一刻。框選請在這一格框。`
+        : `和 ${side === 'ref' ? 'B' : 'A'} 最像的是 ${anchorTime()} 那一格。在人或鏡頭已經動了的格框選，可能把動作、光線的變化當成色差。`;
+      E[side].anchorJump.hidden = here;
+    }
+  }
+
+  /** 這一邊目前這一格，是不是和參考差很多（只在一邊是圖片、而且找得到同一個畫面時判斷） */
+  function farFromAnchor(side: Side): boolean {
+    const a = st.anchor;
+    if (!a || a.side !== side || a.key !== `${st.slots.ref.gen}:${st.slots.tgt.gen}` || a.dist >= SAME_SCENE) return false;
+    const cur = st.slots[side].current;
+    if (!cur || st.slots[side].idx === a.idx) return false;
+    return gridDist(a.grid, gridOf(cur)) > a.dist + FAR_MARGIN;
+  }
+  const anchorTime = () => (st.anchor ? fmtTime((st.anchor.idx + 0.5) / (st.slots[st.anchor.side].fps || 30)) : '');
+
   async function addBox(side: Side, area: Omit<Box, 'id' | 'idx'>) {
-    const b: Box = { ...area, id: ++st.boxSeq, idx: st.slots[side].idx };
+    const b: Box = { ...area, id: ++st.boxSeq, idx: st.slots[side].idx, far: farFromAnchor(side) };
     let k = st.pairs.findIndex((p) => !p[side]);
     if (k < 0) {
       if (st.pairs.length >= MAX_PAIRS) {
@@ -482,8 +642,9 @@ export function setupColorMatch(root: HTMLElement) {
       return;
     }
     const p = st.pairs[k];
-    if (p.ref && p.tgt) recompute();
+    if (p.ref && p.tgt) await recompute();
     else say(`第 ${k + 1} 對：再到 ${side === 'ref' ? SIDE_LABEL.tgt : SIDE_LABEL.ref} 框出同樣的東西。`);
+    if (b.far) say(`注意：${SIDE_LABEL[side]}的這一格和參考差很多（人或鏡頭在動），工具可能把動作、光線的變化當成色差。建議到和參考最像的 ${anchorTime()} 重框。`);
   }
 
   const unbox = (side: Side, b: Box | null) => {
@@ -542,10 +703,13 @@ export function setupColorMatch(root: HTMLElement) {
     layer.addEventListener('pointerdown', (e) => {
       if (!loaded(side) || st.slots[side].loading || e.button !== 0) return;
       const p = rel(e);
-      // 前後分割時，靠近分割線的地方是拖分割線
-      if (side === 'tgt' && effectiveView() === 'split' && Math.abs(p.x - st.split) * p.w < 14) {
+      // 和參考分割對照時，在 B 的畫面上拖曳是移動分割線（不畫框：左半看到的是 A，框了會搞混）
+      if (side === 'tgt' && comparing()) {
         dragSplit = e.pointerId;
+        st.split = Math.min(0.98, Math.max(0.02, p.x));
+        showView();
         layer.setPointerCapture(e.pointerId);
+        e.preventDefault();
         return;
       }
       const box = document.createElement('div');
@@ -635,6 +799,7 @@ export function setupColorMatch(root: HTMLElement) {
     const dur = s.src!.info.duration;
     E[side].timeText.textContent = `${fmtTime(Math.min(t, dur))} / ${fmtTime(dur)}`;
     E[side].time.setAttribute('aria-valuetext', `${fmtTime(Math.min(t, dur))}，第 ${s.idx + 1} 格，共 ${s.frames} 格`);
+    renderAnchor();
   }
 
   async function load(side: Side, file: File) {
@@ -684,7 +849,7 @@ export function setupColorMatch(root: HTMLElement) {
         st.exporting?.abort();
         checkExport(src, gen);
       }
-      Object.assign(s, { src, file, name: file.name || '貼上的圖片', current, times, frames: count, fps, idx });
+      Object.assign(s, { src, file, name: file.name || '貼上的圖片', current, times, frames: count, fps, idx, userMoved: false });
       src = null;
       drawPicture(E[side].canvas, current);
       E[side].name.textContent = s.name;
@@ -708,6 +873,7 @@ export function setupColorMatch(root: HTMLElement) {
       if (both()) await recompute();
       else say(`${SIDE_LABEL[side]} 已載入。再放 ${side === 'ref' ? SIDE_LABEL.tgt : SIDE_LABEL.ref}。`);
       if (boxesGone) say(`換了素材，${SIDE_LABEL[side]} 原本的框已清除。`);
+      await findAnchor();
     } catch (e) {
       src?.close();
       if (gen !== s.gen) return;
@@ -721,9 +887,10 @@ export function setupColorMatch(root: HTMLElement) {
   // 拉時間軸：停下來 120 毫秒後才解碼那一格；解的時候又拉了，解完用最新的位置再解一次
   const frameTimers: Record<Side, number> = { ref: 0, tgt: 0 };
   const frameBusy: Record<Side, boolean> = { ref: false, tgt: false };
-  function setFrame(side: Side, idx: number) {
+  function setFrame(side: Side, idx: number, user = true) {
     const s = st.slots[side];
     s.idx = idx;
+    if (user) s.userMoved = true;
     updateTimebar(side);
     renderBoxes();
     clearTimeout(frameTimers[side]);
@@ -1052,6 +1219,11 @@ export function setupColorMatch(root: HTMLElement) {
       showView();
     });
   }
+  compareBtn.addEventListener('click', () => {
+    st.compare = !st.compare;
+    showView();
+    if (comparing()) say(`分割對照：左半是 A（參考），右半是 B（${effectiveView() === 'orig' ? '原始' : '套用後'}）。切換「原始」和「套用後」，看哪一個和參考接近。`);
+  });
   for (const k of Object.keys(DEFAULTS) as Key[]) {
     ranges[k].addEventListener('input', () => {
       syncControls();
@@ -1061,6 +1233,14 @@ export function setupColorMatch(root: HTMLElement) {
   currentOnly.addEventListener('change', () => recompute());
   resetBtn.addEventListener('click', reset);
   downloadBtn.addEventListener('click', download);
+  for (const side of ['ref', 'tgt'] as Side[]) {
+    E[side].anchorJump.addEventListener('click', () => {
+      const a = st.anchor;
+      if (!a || a.side !== side) return;
+      E[side].time.value = String(a.idx);
+      setFrame(side, a.idx);
+    });
+  }
   exportBtn.addEventListener('click', exportApplied);
   exportCancel.addEventListener('click', () => st.exporting?.abort());
   clearBoxesBtn.addEventListener('click', () => {

@@ -32,7 +32,7 @@
 | `src/scripts/colormatch/frame.worker.js` | 執行緒池成員，包一層 `frame-lut.js`（訊息 `lut` / `frame`） |
 | `src/scripts/colormatch/export-support.ts` | 能不能直接輸出影片 `videoExportSupport(info)`（只開電腦版 Chromium、30 秒 `MAX_EXPORT_SECONDS`、WebCodecs 讀片、編碼器支援）、`pickBitrate`、`avcCodecString`。不載入 Mediabunny |
 | `src/scripts/colormatch/export.ts` | `exportVideo(file, { lut, N, workers?, bitrate?, onProgress?, signal? })` → `{ blob, stats }`：Mediabunny 拆封裝 → WebCodecs 解碼 → 執行緒池 → H.264 編碼（標 BT.709）→ Mediabunny 寫標準 MP4，聲音原封不動。依賴 `mediabunny`，要動態 import。**不得有任何網路請求** |
-| `src/scripts/colormatch/app.ts` | `/resource/ai-video-color-match/` 的互動 `setupColorMatch(root)`：兩邊放素材（選檔／拖曳／貼上）、時間軸選格、框選（最多 `MAX_PAIRS` 對）、原始／套用後／前後分割、強度滑桿（`DEFAULTS`）、縮圖、下載 .cube、下載套用好的影片（動態 import `export.ts`，進度與取消）或圖片（PNG，worker 的 `apply`）；DOM 契約是頁面上的 `data-cm-*`，根元素 `data-checksum` 是目前 LUT 的 checksum（測試用）。**不得有任何網路請求，也不送工具操作給 GA** |
+| `src/scripts/colormatch/app.ts` | `/resource/ai-video-color-match/` 的互動 `setupColorMatch(root)`：兩邊放素材（選檔／拖曳／貼上）、時間軸選格、框選（最多 `MAX_PAIRS` 對）、原始／套用後，可和參考（A）分割對照（B 的畫面左半蓋 A、拖曳移動分割線）、一邊圖片一邊影片時自動停在和參考最像的那一格、強度滑桿（`DEFAULTS`）、縮圖、下載 .cube、下載套用好的影片（動態 import `export.ts`，進度與取消）或圖片（PNG，worker 的 `apply`）；DOM 契約是頁面上的 `data-cm-*`，根元素 `data-checksum` 是目前 LUT 的 checksum（測試用）。**不得有任何網路請求，也不送工具操作給 GA** |
 | `src/content.config.ts` | 四個 collection 的 schema（creators / works / posts / events） |
 | `src/layouts/BaseLayout.astro` | 報頭、nav、footer、Organization + WebSite + BreadcrumbList schema 引擎 |
 | `src/components/Analytics.astro` | GA4（`SITE.gaId` 空則不載） |
