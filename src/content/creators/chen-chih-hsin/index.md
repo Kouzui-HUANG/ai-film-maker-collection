@@ -7,7 +7,7 @@ tagline: "一人操盤破億流量的 AI 動畫 IP 導演"
 bio: "25 年以上資歷的 3D 動畫導演，現以「Pet Pixels Studio 皮特宇宙智能動畫」的一人公司形式做 AI 動畫，圈內慣稱阿信。早年在上海帶過四十人以上的動畫團隊、參與過耗資上億的 3D 動畫專案；愛犬柯基 Coffee 過世後，他在 AI 裡建起「企鵝村」讓牠的分身繼續生活，並以自己為原型創造出穿吊嘎、戴漁夫帽的法國鬥牛犬村長「阿勇伯」。成品是無對白的默劇式動物日常短影音：阿勇伯超市挑草莓約 8,000 萬次觀看，貓咪洗碗 7,000 多萬次，短片曾登上紐約時代廣場看板。商業端接過中華電信、Sony PS5、交通部觀光署與台北 101 聖誕動畫。做法不是一鍵生成——動態交給 Kling 這類影片模型，精度靠 Photoshop 分層修圖，一支廣告可能十幾個圖層。"
 seoTitle: "陳志信 A-Shin｜Pet Pixels Studio・台灣 AI 動畫 IP 創作者"
 portrait: "./portrait.jpg"
-portraitAlt: "圖鑑佔位圖：深棕漸層方格底，中央為白色「No.011」與「CREATOR」字樣，右下角標記 PORTRAIT · PLACEHOLDER"
+portraitAlt: "陳志信的個人肖像：戴著黑色針織毛帽、留及肩深色長髮，身穿黑色皮外套，側身回望鏡頭，背景是失焦的街景"
 tools: ["kling", "photoshop"]
 genres: ["animation", "commercial"]
 categories: ["social-video", "marketing-ad", "animation-comics", "lecture-teaching"]
