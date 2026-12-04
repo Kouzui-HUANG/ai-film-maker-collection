@@ -22,6 +22,7 @@ import { toolLabel, toolHasPage } from '../../data/tools';
 import { fmtDate } from '../../data/events';
 import { buildFaqSchema, extractHowToSteps } from '../../data/faq';
 import { resourcesBasedOn, RESOURCE_KIND_LABEL } from '../../data/resources.mjs';
+import { SERIES } from '../../data/series.mjs';
 
 export async function getStaticPaths() {
   const d = await getSiteData();
@@ -84,6 +85,17 @@ const sameType = d.posts.filter((p) => p.data.type === type && p.id !== post.id)
 
 /* ── 以本文為依據的工具資源（例：試算器），放在封面下、內文前 ── */
 const relatedResources = resourcesBasedOn(urlSlug);
+
+/* ── 系列文章：目錄放在封面下、內文前；「下一篇」放在內文後 ── */
+const seriesRef = post.data.series;
+const seriesDef = seriesRef ? SERIES[seriesRef.id] : undefined;
+const seriesParts = seriesDef
+  ? d.posts
+      .filter((p) => p.data.series?.id === seriesRef!.id)
+      .sort((a, b) => a.data.series!.part - b.data.series!.part)
+  : [];
+const seriesNext = seriesDef ? seriesParts.find((p) => p.data.series!.part === seriesRef!.part + 1) : undefined;
+const partNo = (n: number) => String(n).padStart(2, '0');
 
 /* ── 麵包屑（可見 UI 與 BreadcrumbList JSON-LD 一致） ── */
 const breadcrumbs = [
@@ -281,9 +293,45 @@ const pad3 = (n: number) => String(n).padStart(3, '0');
         </aside>
       )}
 
+      {seriesDef && seriesRef && (
+        <nav class="series" aria-label={`系列目錄：${seriesDef.title}`}>
+          <p class="series__eyebrow">
+            <span>系列</span>
+            <span class="series__count">第 {seriesRef.part} 篇／共 {seriesDef.total} 篇</span>
+          </p>
+          <p class="series__title">{seriesDef.title}</p>
+          <ol class="series__list" role="list">
+            {seriesParts.map((p) =>
+              p.id === post.id ? (
+                <li>
+                  <span class="series__item series__item--current" aria-current="page">
+                    <span class="series__no">{partNo(p.data.series!.part)}</span>
+                    <span class="series__label">{p.data.series!.label ?? p.data.title}</span>
+                  </span>
+                </li>
+              ) : (
+                <li>
+                  <a class="series__item" href={routes.post(p.data.urlSlug)} data-ga-cta="series_toc" data-ga-location={seriesRef.id}>
+                    <span class="series__no">{partNo(p.data.series!.part)}</span>
+                    <span class="series__label">{p.data.series!.label ?? p.data.title}</span>
+                  </a>
+                </li>
+              ),
+            )}
+          </ol>
+        </nav>
+      )}
+
       <div class="prose">
         <Content />
       </div>
+
+      {seriesNext && (
+        <a class="series-next" href={routes.post(seriesNext.data.urlSlug)} data-ga-cta="series_next" data-ga-location={seriesRef!.id}>
+          <span class="series-next__kicker">下一篇・第 {seriesNext.data.series!.part} 篇</span>
+          <span class="series-next__title">{seriesNext.data.title}</span>
+        </a>
+      )}
 
       <footer class="article__foot">
         <div class="rule-hair"></div>
@@ -612,6 +660,97 @@ const pad3 = (n: number) => String(n).padStart(3, '0');
   }
 
   /* 同類型其他文章（標題＋日期一列式） */
+  /* ── 系列目錄（封面下）與下一篇（內文後） ───────── */
+  .series {
+    max-width: 45rem;
+    margin: 0 0 40px;
+    padding: 20px 24px 12px;
+    background: var(--paper-raised);
+    border-top: 2px solid var(--accent);
+    font-family: var(--font-sans);
+  }
+  .series__eyebrow {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: var(--font-caps);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .series__count {
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .series__title {
+    font-family: var(--font-serif);
+    font-weight: 800;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    margin: 6px 0 10px;
+  }
+  .series__item {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 9px 0;
+    border-top: 1px solid var(--rule-soft);
+    color: var(--ink-soft);
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+  }
+  a.series__item:hover .series__label,
+  a.series__item:focus-visible .series__label {
+    color: var(--accent);
+  }
+  .series__item--current {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .series__no {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+  .series__item--current .series__no {
+    color: var(--accent);
+  }
+  .series__label {
+    min-width: 0;
+    transition: color var(--dur-micro) var(--ease-out);
+  }
+
+  .series-next {
+    display: block;
+    max-width: 45rem;
+    margin: 40px 0 8px;
+    padding: 18px 24px;
+    border: 1px solid var(--rule-strong);
+    border-left: 3px solid var(--accent);
+    color: var(--ink);
+  }
+  .series-next__kicker {
+    display: block;
+    font-family: var(--font-caps);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .series-next__title {
+    display: block;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: var(--fs-md);
+    line-height: 1.55;
+    transition: color var(--dur-micro) var(--ease-out);
+  }
+  .series-next:hover .series-next__title,
+  .series-next:focus-visible .series-next__title {
+    color: var(--accent);
+  }
+
   .related {
     max-width: 46em;
     margin-top: 40px;

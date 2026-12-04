@@ -144,6 +144,14 @@ const posts = defineCollection({
       creators: z.array(reference('creators')).optional(), // 訪談對象／專欄與教學提到的收錄創作者
       tools: z.array(z.string()).optional(),               // 教學涉及或專欄提及的工具
       level: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
+      /* 系列文章：id 對應 src/data/series.mjs，part 從 1 起算；label 是系列目錄用的短標題 */
+      series: z
+        .object({
+          id: z.string(),
+          part: z.number().int().positive(),
+          label: z.string().optional(),
+        })
+        .optional(),
       draft: z.boolean().optional(),
     }),
 });

@@ -176,7 +176,14 @@ async function build(): Promise<SiteData> {
       data: e.data,
       creators: resolveRefs(e.data.creators, `posts/${e.id}`),
     }))
-    .sort((a, b) => b.data.date.localeCompare(a.data.date));
+    /* 同一天刊出的同系列文章，依篇次排（第 1 篇在前），不讓 slug 字母序打亂閱讀順序 */
+    .sort(
+      (a, b) =>
+        b.data.date.localeCompare(a.data.date) ||
+        (a.data.series && b.data.series && a.data.series.id === b.data.series.id
+          ? a.data.series.part - b.data.series.part
+          : 0),
+    );
 
   /* ── creators（反查 works / posts） ── */
   const creators: Creator[] = creatorEntries

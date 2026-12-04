@@ -1010,6 +1010,283 @@ a:hover .frame--post img {
   border-bottom: 2px solid var(--rule-soft);
 }
 
+/* ── 文章圖解（.dg）：教學文用 HTML 畫的流程、分層、對照、放射圖 ──
+   寫在 markdown 的 raw HTML 裡（區塊內不能有空行，否則後半會被當成 markdown）。
+   文字是真的文字（可搜尋、可朗讀），手機寬度一律改直排。
+   .dg-flow   流程：一排方塊＋箭頭；後面可接 .dg-loopback 畫「回到第一步」
+   .dg-nest   分層：外層包內層（介面 ⊃ harness ⊃ 模型）
+   .dg-vs     對照：左右兩欄，欄內 .dg-steps 由上往下
+   .dg-hub    放射：中心一個方塊，下方 .dg-branches 分出 N 支（--n 指定欄數）
+   .dg-cards  卡片：自動排欄
+   .dg-box 是通用方塊；.is-key 是重點方塊；b 是標題、small 是說明、.dg-tag 是英文小標
+   figure 加 .dg--wide 可放寬到整欄（五格以上的流程用） */
+.prose .dg {
+  margin: 32px 0 36px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+}
+/* 五格以上的流程：比照表格放寬到整欄，不受內文 45rem 限制 */
+.prose > .dg--wide {
+  max-width: 100%;
+}
+.prose .dg ol,
+.prose .dg ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.prose .dg li {
+  margin: 0;
+  line-height: 1.6;
+}
+.prose .dg b {
+  display: block;
+  font-weight: 800;
+  color: var(--ink);
+}
+.prose .dg small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+.prose .dg .dg-tag {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+.prose .dg .dg-box,
+.prose .dg-flow > li,
+.prose .dg-vs > *,
+.prose .dg-cards > li,
+.prose .dg-branches > li {
+  padding: 12px 14px;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong);
+}
+.prose .dg .is-key {
+  border-color: var(--accent);
+  background: linear-gradient(var(--accent-wash), var(--accent-wash)), var(--paper-raised);
+}
+.prose .dg .is-muted {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* 流程 */
+.prose .dg-flow {
+  display: flex;
+  align-items: stretch;
+}
+.prose .dg-flow > li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.prose .dg-flow > li + li {
+  margin-left: 30px;
+}
+.prose .dg-flow > li + li::before {
+  content: '→';
+  position: absolute;
+  top: 50%;
+  left: -28px;
+  width: 26px;
+  transform: translateY(-50%);
+  text-align: center;
+  font-weight: 700;
+  color: var(--accent);
+}
+.prose .dg-loopback {
+  position: relative;
+  height: 20px;
+  margin: 8px 10% 22px;
+  border: 1px dashed var(--accent);
+  border-top: 0;
+}
+.prose .dg-loopback::before {
+  content: '▲';
+  position: absolute;
+  top: -11px;
+  left: -5px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--accent);
+}
+.prose .dg-loopback span {
+  position: absolute;
+  left: 50%;
+  bottom: -0.85em;
+  transform: translateX(-50%);
+  padding: 0 10px;
+  background: var(--paper);
+  font-size: var(--fs-xs);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* 分層 */
+.prose .dg-nest {
+  padding: 12px 14px 14px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-raised);
+}
+.prose .dg-nest .dg-nest {
+  margin-top: 12px;
+  background: var(--paper);
+}
+.prose .dg-nest .dg-nest .dg-nest {
+  background: var(--paper-raised);
+}
+.prose .dg-nest.is-key,
+.prose .dg-nest .is-key {
+  border-color: var(--accent);
+  background: linear-gradient(var(--accent-wash), var(--accent-wash)), var(--paper);
+}
+.prose .dg .dg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.prose .dg-chips > li {
+  padding: 4px 10px;
+  border: 1px solid var(--rule-strong);
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+}
+.prose .dg-chips > li b {
+  display: inline;
+  margin-right: 4px;
+}
+
+/* 對照 */
+.prose .dg-vs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.prose .dg-vs > * > b:first-child {
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.prose .dg-steps > li {
+  padding: 6px 0;
+}
+.prose .dg-steps > li + li::before {
+  content: '↓';
+  display: block;
+  margin: -2px 0 4px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* 放射 */
+.prose .dg-hub > .dg-box:first-child {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+}
+.prose .dg-branches {
+  --n: 3;
+  --g: 14px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: var(--g);
+  padding-top: 44px;
+}
+.prose .dg-branches::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 22px;
+  border-left: 1px solid var(--accent);
+}
+.prose .dg-branches::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  left: calc(100% / (2 * var(--n)) - (var(--n) - 1) * var(--g) / (2 * var(--n)));
+  right: calc(100% / (2 * var(--n)) - (var(--n) - 1) * var(--g) / (2 * var(--n)));
+  border-top: 1px solid var(--accent);
+}
+.prose .dg-branches > li {
+  position: relative;
+}
+.prose .dg-branches > li::before {
+  content: '';
+  position: absolute;
+  top: -23px;
+  left: 50%;
+  height: 22px;
+  border-left: 1px solid var(--accent);
+}
+
+/* 卡片 */
+.prose .dg-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12.5em, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .prose .dg-flow {
+    flex-direction: column;
+  }
+  .prose .dg-flow > li + li {
+    margin: 26px 0 0;
+  }
+  .prose .dg-flow > li + li::before {
+    content: '↓';
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .prose .dg-loopback {
+    height: auto;
+    margin: 10px 0 0;
+    border: 0;
+  }
+  .prose .dg-loopback::before {
+    display: none;
+  }
+  .prose .dg-loopback span {
+    position: static;
+    display: block;
+    transform: none;
+    background: none;
+    text-align: center;
+    white-space: normal;
+  }
+  .prose .dg-vs {
+    grid-template-columns: 1fr;
+  }
+  .prose .dg-branches {
+    grid-template-columns: 1fr;
+    padding-top: 18px;
+  }
+  .prose .dg-branches::before,
+  .prose .dg-branches > li::before {
+    display: none;
+  }
+  .prose .dg-branches::after {
+    height: 18px;
+  }
+  .prose .dg-branches > li {
+    border-left: 3px solid var(--accent);
+  }
+}
+
 @media (max-width: 860px) {
   .prose > * {
     max-width: 100%;

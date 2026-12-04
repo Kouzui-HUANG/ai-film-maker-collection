@@ -11,6 +11,8 @@ posts/<slug>/
 - 訪談對象、專欄提到的收錄創作者填 `creators`；教學涉及的工具填 `tools`（受控詞彙）
 - FAQ 版式（自動抽成 FAQPage schema）：`## 常見問題` 之下，`**問句？**` 接 `**答**：答覆`（冒號在粗體外；`**答：**答覆` 會以字面星號渲染）
 - HowTo 版式（教學文自動抽成 HowTo schema）：`## 操作步驟` 之下，`### Step 1：xxx` 各步驟
+- 系列文章：frontmatter 寫 `series: { id, part, label }`，id 先在 `src/data/series.mjs` 登記（含 total 篇數）；文章頁會在封面下排出系列目錄、內文後接「下一篇」，同一天刊出的同系列文章在列表上依篇次排。第一個系列是 `ai-agent-101`
+- 圖解：內文可用 raw HTML 的 `<figure class="dg">` 畫流程、分層、對照、放射圖（`.dg-flow`／`.dg-nest`／`.dg-vs`／`.dg-hub`／`.dg-cards`，說明在 `src/styles/global.css` 的「文章圖解」段落），手機自動改直排；HTML 區塊內不能有空行，文字要寫在同一行
 - 示範資料已於 2026-09-13 全數移除；目前尚無文章（`/posts/` 會顯示空狀態）
 - alt 欄位（portraitAlt / thumbAlt / coverAlt）須描述實際圖片；換掉佔位圖時一併改寫
 - 中文之間不留半形空格；子標題／單元用「・」或「：」

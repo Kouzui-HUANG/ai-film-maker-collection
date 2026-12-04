@@ -36,6 +36,7 @@ import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
+import { SERIES } from '../src/data/series.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = join(ROOT, 'src', 'content');
@@ -484,6 +485,7 @@ for (const [key, ids] of videoSeen) {
    ═══════════════════════════════════════════════════════════════ */
 const posts = [];
 const urlSlugSeen = new Map();
+const seriesSeen = new Map();
 
 for (const folder of listDirs(DIR.posts)) {
   const full = join(DIR.posts, folder);
@@ -535,10 +537,26 @@ for (const folder of listDirs(DIR.posts)) {
 
   const tools = checkVocab(where, 'tools', data.tools, TOOLS, 'src/data/tools.ts');
   checkToolMentions(where, tools, `${data.title ?? ''}\n${data.excerpt ?? ''}\n${body}`);
+
+  // 系列：id 要在 src/data/series.mjs 登記，part 落在 1..total
+  if (data.series !== undefined) {
+    const s = data.series;
+    const def = s && SERIES[s.id];
+    if (!def) err(where, `series.id「${s?.id}」沒有在 src/data/series.mjs 登記`);
+    else if (!Number.isInteger(s.part) || s.part < 1 || s.part > def.total) err(where, `series.part 須為 1–${def.total} 的整數（目前：${JSON.stringify(s.part)}）`);
+    else if (!draft) {
+      const key = `${s.id}#${s.part}`;
+      if (!seriesSeen.has(key)) seriesSeen.set(key, []);
+      seriesSeen.get(key).push(folder);
+    }
+  }
 }
 
 for (const [slug, folders] of urlSlugSeen) {
   if (folders.length > 1) err('posts', `urlSlug「${slug}」重複：${folders.join('、')}（路由會互相覆蓋）`);
+}
+for (const [key, folders] of seriesSeen) {
+  if (folders.length > 1) err('posts', `系列 ${key.replace('#', ' 第 ')} 篇重複：${folders.join('、')}`);
 }
 
 /* ═══════════════════════════════════════════════════════════════
