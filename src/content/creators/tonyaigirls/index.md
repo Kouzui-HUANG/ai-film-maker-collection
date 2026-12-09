@@ -9,7 +9,7 @@ seoTitle: "Tonyaigirls｜ComfyUI 工作流講師與虛擬女孩 YUKI 系列"
 portrait: "./portrait.jpg"
 portraitAlt: "Tonyaigirls 的頻道標誌：淡紫灰底上，以藍紫色線條畫出的長髮少女側臉，頭髮與臉上連著網格狀的節點與連線，下方寫著「TONY AI」與較小的「GIRLS」"
 tools: ["seedance", "comfyui"]
-genres: ["experimental", "short-film"]
+genres: ["experimental", "short-film", "music-video"]
 categories: ["social-video", "lecture-teaching", "local-workflow", "model-training"]
 region: "海外"
 role: ["工作流", "講師"]
@@ -43,10 +43,10 @@ Tonyaigirls 的 [YouTube 頻道](https://www.youtube.com/@TonyAIGirls)最早一�
 
 ## 虛擬女團 TONYAIGIRLS 與《CUT CLEAN》
 
-2026 年 8 月 22 日，YUKI、Naziya、Adelina、Ping 四人以女團 TONYAIGIRLS 出道，首支 MV《[CUT CLEAN](https://www.youtube.com/watch?v=5Un4j39Zw4o)》融合武俠、K-Pop 與鑄劍美學：在磨去弟子名字的劍術宗門「封刃閣」裡，四人分別代表刃、水、錘、火，闖進鑄劍禁區打造屬於自己的劍，武術的格擋、拔刀與馬步被編成群舞動作。全片一分半，中文歌詞裡夾著英文的副歌。說明欄只有長篇的故事設定，沒有列出製作工具，因此本站只在這裡介紹，暫不建立作品頁。
+2026 年 8 月 22 日，YUKI、Naziya、Adelina、Ping 四人以女團 TONYAIGIRLS 出道，首支 MV《[CUT CLEAN](https://www.youtube.com/watch?v=5Un4j39Zw4o)》融合武俠、K-Pop 與鑄劍美學：在磨去弟子名字的劍術宗門「封刃閣」裡，四人分別代表刃、水、錘、火，闖進鑄劍禁區打造屬於自己的劍，武術的格擋、拔刀與馬步被編成群舞動作。全片一分半，中文歌詞裡夾著英文的副歌。說明欄只有長篇的故事設定，沒有列出製作工具；作品頁上的工具是依同期作品推定，待本人確認後補正。
 
 ## 把做法拆成教學
 
 頻道上的長片大多是完整的製作教學，片長二十到三十分鐘。觀看數最高的〈用一張照片做電影 Seedance 2.0 + Nano Banana Pro應用〉與〈GPT Image2 + Seedane 2.0 短劇製作〉各有四千多次觀看；〈YUKI 自彈自唱 MV 製作〉把整條工具鏈寫進標題：Suno 作曲、Nano Banana 做角色照、ComfyUI 轉角度與自動對嘴、剪映剪輯，說明欄也公開了歌曲與生圖的提示詞。另有 Seedance 2.0 的時間凍結特效、LibTV 導演台的角色站位，以及首尾幀影片、MiniMax 對嘴 MV 等編號工作流的示範。近期的工作流大禮包也延伸到以一張照片驅動、會開口對話的數位人「我的AI女友」與老照片人物復活。
 
-本檔案依 Tonyaigirls 的 Facebook 粉絲專頁與 Reel 說明、YouTube 頻道影片與說明欄、課程網站及部落格整理，最後查核於 2026 年 12 月 9 日。三部收錄作品都是 YouTube Shorts，工具依各片標題或說明欄的 hashtag 標示；《CUT CLEAN》等其他作品沒有公開工具資訊，未建作品頁。粉專的追蹤人數為未登入狀態下查得。
+本檔案依 Tonyaigirls 的 Facebook 粉絲專頁與 Reel 說明、YouTube 頻道影片與說明欄、課程網站及部落格整理，最後查核於 2026 年 12 月 9 日。三部 YUKI 系列 Shorts 的工具依各片標題或說明欄的 hashtag 標示；《CUT CLEAN》沒有公開工具資訊，作品頁暫以推定標示、工具待補。粉專的追蹤人數為未登入狀態下查得。
