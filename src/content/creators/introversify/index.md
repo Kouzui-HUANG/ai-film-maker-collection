@@ -14,7 +14,7 @@ categories: ["film", "music-mv", "lecture-teaching"]
 role: ["AI 視覺特效", "AI 影像創作", "講師"]
 sameAs:
   youtube: "https://www.youtube.com/@introversify"
-  instagram: "https://www.instagram.com/introversify/"
+  instagram: "https://www.instagram.com/yinto.studio/"
   threads: "https://www.threads.com/@introversify"
   website: "https://introversify.com/"
 awards:
@@ -30,6 +30,9 @@ awards:
 audience:
   - platform: "youtube"
     count: 11700
+    checkedAt: "2026-12-09"
+  - platform: "instagram"
+    count: 61000
     checkedAt: "2026-12-09"
 listedAt: "2026-09-14"
 updatedAt: "2026-11-23"

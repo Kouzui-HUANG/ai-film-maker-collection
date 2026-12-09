@@ -42,6 +42,9 @@ audience:
   - platform: "youtube"
     count: 6260
     checkedAt: "2026-12-09"
+  - platform: "instagram"
+    count: 6844
+    checkedAt: "2026-12-09"
 listedAt: "2026-09-13"
 updatedAt: "2026-11-16"
 ---

@@ -21,6 +21,9 @@ audience:
   - platform: "youtube"
     count: 108000
     checkedAt: "2026-12-09"
+  - platform: "instagram"
+    count: 22000
+    checkedAt: "2026-12-09"
 listedAt: "2026-09-14"
 ---
 
