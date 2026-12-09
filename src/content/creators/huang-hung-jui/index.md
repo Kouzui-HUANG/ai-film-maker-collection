@@ -8,7 +8,7 @@ bio: "日文系出身、東京大學教育學研究所畢業，以「幻詠 Gen 
 seoTitle: "黃宏瑞 Huang Hung-jui｜幻五映像共同創辦人・台灣 AI 影像創作者"
 portrait: "./portrait.jpg"
 portraitAlt: "黃宏瑞的像素風格自畫像：深藍西裝、藍白條紋領帶，雙手抱胸站在白色背景前"
-tools: ["stable-diffusion", "wan", "seedance", "suno", "capcut"]
+tools: ["stable-diffusion", "gpt-image", "wan", "seedance", "suno", "capcut"]
 genres: ["short-film", "music-video", "animation"]
 categories: ["social-video", "film", "music-mv", "animation-comics", "lecture-teaching"]
 region: "台北"
@@ -39,7 +39,7 @@ awards:
     result: "入選"
     status: "selection"
 listedAt: "2026-09-13"
-updatedAt: "2026-11-16"
+updatedAt: "2026-12-04"
 ---
 
 ## 從提示詞走到分鏡
@@ -53,6 +53,10 @@ updatedAt: "2026-11-16"
 編劇、分鏡、生成、剪輯、配樂，基本上一個人做完。影片生成近來以 Wan 與 Seedance 為主，剪輯用 CapCut 收，配樂全部 Suno 生成——《絡繰月詠》是「本來只想做歌，但歌太好聽了」，才反過來補成 MV。這種「先有音樂再有畫面」的順序，讓他的 MV 節奏感明顯比一般 AI 作品扎實。
 
 例外是 2026 年的《間合》。那是 GMI Cloud × Wan × DV ASIA 的 AI 影視職人創作大賽現場限時賽，四人團隊、抽題即做，他擔任隊長與主編劇，負責把劇本結構與角色動機定下來，再分工生成與後製。八分半的成片拿下第二名——也是他目前唯一一部團隊作品。
+
+## 走進短劇
+
+2026 年下半年，頻道的重心從 MV 與配樂轉向真人質感的短劇。10 月的《歡迎來到百日生存率47%的星球》是太空科幻，從冷凍睡眠中被提前喚醒的沈寧嶼，要在通訊莫名斷絕的移民船上找出原因；11 月的《Model W》沒有一句對白，只用一天裡的光線變化講一個被忽視的人；12 月的《怪處科五課》把怪物獵人的動作戲搬進 2035 年的台北捷運站，卻把重點放在「打完之後」。三部的工具組合一致：GPT Image 先定角色與場景，Seedance 生成動態，Suno 配樂，CapCut 剪輯——角色設計先行這件事，從動畫時期一路沒變。兩部系列作目前都只推出 EP01。
 
 ## 日文這條線
 
