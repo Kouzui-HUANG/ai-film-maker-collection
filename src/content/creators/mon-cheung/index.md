@@ -23,6 +23,7 @@ awards:
     title: "Art on Climate 國際插畫大賽（插畫組）"
     result: "優異獎"
     status: "winner"
+    contest: "art-on-climate-2025"
 listedAt: "2026-12-09"
 ---
 

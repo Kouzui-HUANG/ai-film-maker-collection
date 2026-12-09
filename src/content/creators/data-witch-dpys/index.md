@@ -20,15 +20,22 @@ awards:
   - year: 2026
     title: "GMI Cloud × Wan × DV ASIA・AI 影視職人創作大賽"
     result: "第一名"
+    status: "winner"
+    contest: "gmi-ai-filmmaker-hackathon-2026"
   - year: 2025
     title: "Project Odyssey S2・Open Format"
-    result: "榮譽獎"
+    result: "榮譽獎（Honorable Mention）"
+    status: "finalist"
   - year: 2024
     title: "GIGABYTE・VS AI 街頭對戰"
     result: "冠軍"
+    status: "winner"
+    contest: "gigabyte-vs-ai-street-fighting-2024"
   - year: 2024
     title: "ASUS 校園 AI 繪圖競賽"
     result: "亞軍・現場最佳人氣獎"
+    status: "winner"
+    contest: "asus-campus-ai-drawing-2024"
 listedAt: "2026-09-14"
 ---
 

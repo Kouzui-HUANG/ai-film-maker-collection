@@ -21,9 +21,16 @@ awards:
   - year: 2026
     title: "第 63 屆金馬獎・最佳視覺效果"
     result: "《熊山記》入圍"
+    status: "finalist"
   - year: 2023
     title: "VS AI 街頭對戰"
     result: "冠軍"
+    status: "winner"
+    contest: "vs-ai-street-fighting-2023"
+audience:
+  - platform: "youtube"
+    count: 11700
+    checkedAt: "2026-12-09"
 listedAt: "2026-09-14"
 updatedAt: "2026-11-23"
 ---
@@ -71,4 +78,4 @@ updatedAt: "2026-11-23"
 
 企業與學府端，官網列出 30 場以上學府授課與 4 場大型線下影音入門課程，內訓客戶包含 HTC、遠東集團、青年日報及多所大專院校；2025 年與台北市電影戲劇業職業工會合辦三梯次、各 8 天的生成式 AI 影像與影片實作班。同年 6 月，隱拓的 AI 教室與我是龐德（No.012）、李婷婷共同主辦[「我的 AI 男女友」AI 短片創作比賽](https://bhuntr.com/tw/competitions/z7v1eqsoyr66aw2hqt)。工具廠商合作方面，官網列出海螺 AI、WaveSpeed AI、PromeAI 與 Leonardo AI，內容多為新模型的搶先實測。
 
-官網另列 2023 年「VS AI 街頭挑戰冠軍」與 NYU AI 黑客松影片評審。前者指的應是數位邊境策劃、2023 年 11 月於 TCCF 台灣文化內容大典舉辦的「VS AI 街頭對戰」——以 **Midjourney** 進行人機對戰的街頭賽事；主辦方未公開冠軍名單，兩項資歷均依創作者自述記錄。
+官網另列 2023 年「VS AI 街頭挑戰冠軍」與 NYU AI 黑客松影片評審。前者是超維度互動在 2023 年 11 月 TCCF 創意內容大會期間舉辦的「VS AI 街頭對戰」——以 **Midjourney** 進行人機對戰的街頭賽事，[中央社](https://www.cna.com.tw/news/acul/202311110237.aspx)報導 11 月 11 日的決賽「最終由introversify奪冠」；NYU 黑客松評審則依創作者自述記錄。

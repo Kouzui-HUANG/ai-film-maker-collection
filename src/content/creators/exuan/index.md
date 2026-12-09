@@ -18,12 +18,16 @@ awards:
   - year: 2026
     title: "GMI Cloud × Wan × DV ASIA・AI 影視職人創作大賽"
     result: "第一名"
+    status: "winner"
+    contest: "gmi-ai-filmmaker-hackathon-2026"
   - year: 2026
     title: "FUTUREMODE BUILDMODE 黑客松・AI × Creativity"
     result: "優勝"
+    status: "winner"
   - year: 2025
     title: "Artiver AI Art Awards・Digital Design"
     result: "決賽入選"
+    status: "finalist"
 listedAt: "2026-09-14"
 ---
 

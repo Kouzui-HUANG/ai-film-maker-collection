@@ -8,7 +8,9 @@
  *     creators  資料夾名 ≠ slug、編號重複或跳號（須 1..N 連續）、
  *               tools / genres / categories 不在受控詞彙、肖像檔不存在、listedAt / updatedAt 沒加引號、sameAs 不是 http(s)、
  *               sameAs 用了 schema 沒有的 key（zod 會靜默丟掉，頁面上就少一個連結）、email 不是純信箱位址、
- *               featuredWork 指不到本人的作品
+ *               featuredWork 指不到本人的作品、awards 缺 status 或 contest 不在比賽登記表、
+ *               audience 的平台沒列在 sameAs、人數不是正整數、checkedAt 沒加引號
+ *     contests  src/data/contests.mjs 的 id 重複或不是 kebab-case、首獎金額或台幣換算不合法、source 不是 http(s)
  *     works     檔名 ≠ slug、creators reference 解析不到、genre / tools 不在受控詞彙、tools 為空、
  *               縮圖不存在、videoUrl 不是 YouTube / Vimeo、releasedAt 沒加引號、awards 格式或狀態不合法、
  *               press 格式不合法或 date 沒加引號、headline 超過一部
@@ -23,7 +25,7 @@
  *   警告（exit 0）
  *     工具標籤在該條目內文找不到（防誤植）、同一支影片收在多部作品、press 連結重複、headline 一部都沒有、
  *     posts 資料夾名 ≠ urlSlug、endDate < startDate、deadline > startDate、海外活動 fee 有金額卻沒填 currency、
- *     new-work.mjs 骨架的 TODO 還沒補…
+ *     new-work.mjs 骨架的 TODO 還沒補、audience 人數低於門檻（標章已不顯示）或超過 AUDIENCE_STALE_DAYS 天沒重查…
  *
  * 用法
  *   npm run check                              # = node scripts/check-integrity.mjs
@@ -38,6 +40,8 @@ import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import { SERIES } from '../src/data/series.mjs';
+import { CONTESTS } from '../src/data/contests.mjs';
+import { AUDIENCE_MIN, AUDIENCE_STALE_DAYS, AUDIENCE_PLATFORMS, getRecognition } from '../src/data/recognition.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = join(ROOT, 'src', 'content');
@@ -265,6 +269,43 @@ function parseVideoUrl(url) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   contests（src/data/contests.mjs：獲獎肯定的比賽登記表）
+   ═══════════════════════════════════════════════════════════════ */
+const CONTEST_IDS = new Set();
+{
+  const where = 'src/data/contests.mjs';
+  const nowTaipei = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  for (const [i, c] of CONTESTS.entries()) {
+    const at = `${where} [${i}] ${c?.id ?? ''}`;
+    if (!isKebab(c?.id)) err(at, 'id 須為全小寫 kebab-case');
+    else if (CONTEST_IDS.has(c.id)) err(at, `id「${c.id}」重複`);
+    else CONTEST_IDS.add(c.id);
+    if (typeof c.name !== 'string' || !c.name.trim()) err(at, 'name 未填');
+    if (!Number.isInteger(c.year)) err(at, 'year 須為整數');
+    if (typeof c.organizer !== 'string' || !c.organizer.trim()) err(at, 'organizer 未填');
+    if (!isHttp(c.source)) err(at, `source 須為 http(s) 網址（寫出首獎金額的頁面）`);
+    if (!isDateStr(c.checkedAt)) err(at, 'checkedAt 須為 "YYYY-MM-DD"');
+    else if (c.checkedAt > nowTaipei) err(at, `checkedAt ${c.checkedAt} 在未來`);
+    if (c.topPrize !== null) {
+      const p = c.topPrize;
+      if (!p || typeof p !== 'object') err(at, 'topPrize 須為 { amount, currency, twd } 或 null（首獎無現金）');
+      else {
+        if (!Number.isFinite(p.amount) || p.amount <= 0) err(at, 'topPrize.amount 須為正數');
+        if (!/^[A-Z]{3}$/.test(p.currency ?? '')) err(at, 'topPrize.currency 須為 ISO 4217 三碼大寫');
+        if (!Number.isInteger(p.twd) || p.twd <= 0) err(at, 'topPrize.twd 須為正整數（台幣換算）');
+        if (p.currency === 'TWD' && p.twd !== p.amount) err(at, 'topPrize 幣別是 TWD 時，twd 應等於 amount');
+      }
+    }
+  }
+}
+
+/** 距今天數（台北日期） */
+function daysSince(dateStr) {
+  const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  return Math.round((Date.parse(today) - Date.parse(dateStr)) / 86_400_000);
+}
+
+/* ═══════════════════════════════════════════════════════════════
    creators
    ═══════════════════════════════════════════════════════════════ */
 const creators = new Map(); // id → { data, draft }
@@ -332,9 +373,39 @@ for (const name of readdirSync(DIR.creators).sort()) {
   if (Array.isArray(data.awards)) {
     data.awards.forEach((a, i) => {
       if (!a || typeof a !== 'object' || !Number.isInteger(a.year) || typeof a.title !== 'string' || typeof a.result !== 'string') {
-        err(where, `awards[${i}] 須為 { year: 數字, title, result }`);
+        err(where, `awards[${i}] 須為 { year: 數字, title, result, status }`);
+        return;
+      }
+      if (!WORK_AWARD_STATUSES.includes(a.status)) {
+        err(where, `awards[${i}].status「${a.status ?? '（未填）'}」不合法（${WORK_AWARD_STATUSES.join(' / ')}）`);
+      }
+      if (a.contest !== undefined) {
+        if (!CONTEST_IDS.has(a.contest)) err(where, `awards[${i}].contest「${a.contest}」不在 src/data/contests.mjs`);
+        else if (a.status !== 'winner') warn(where, `awards[${i}] 不是 winner，contest「${a.contest}」不會用來判定獲獎肯定`);
       }
     });
+  }
+
+  /* 社群影響力：只記達門檻的平台，帳號須列在 sameAs */
+  if (data.audience !== undefined) {
+    if (!Array.isArray(data.audience)) err(where, 'audience 須為陣列');
+    else {
+      const seen = new Set();
+      data.audience.forEach((a, i) => {
+        if (!a || typeof a !== 'object') {
+          err(where, `audience[${i}] 須為 { platform, count, checkedAt }`);
+          return;
+        }
+        if (!(a.platform in AUDIENCE_PLATFORMS)) err(where, `audience[${i}].platform「${a.platform}」不合法（${Object.keys(AUDIENCE_PLATFORMS).join(' / ')}）`);
+        else if (!data.sameAs?.[a.platform]) err(where, `audience[${i}].platform「${a.platform}」沒有列在 sameAs，讀者無從查證`);
+        if (seen.has(a.platform)) err(where, `audience 的「${a.platform}」重複`);
+        seen.add(a.platform);
+        if (!Number.isInteger(a.count) || a.count < 1) err(where, `audience[${i}].count 須為正整數（目前：${JSON.stringify(a.count)}）`);
+        else if (a.count < AUDIENCE_MIN) warn(where, `audience[${i}] ${a.platform} ${a.count} 低於門檻 ${AUDIENCE_MIN}，標章不會顯示；請刪掉這筆或更新人數`);
+        if (!isDateStr(a.checkedAt)) err(where, `audience[${i}].checkedAt 須為加引號的 "YYYY-MM-DD"（目前：${JSON.stringify(a.checkedAt)}）`);
+        else if (daysSince(a.checkedAt) > AUDIENCE_STALE_DAYS) warn(where, `audience[${i}] ${a.platform} 已 ${daysSince(a.checkedAt)} 天沒重查（每季一次，上限 ${AUDIENCE_STALE_DAYS} 天）`);
+      });
+    }
   }
 
   checkToolMentions(where, tools, `${data.tagline ?? ''}\n${data.bio ?? ''}\n${body}`);
@@ -723,6 +794,17 @@ console.log(
     (drafts ? dim(` · 另有 ${drafts} 筆 draft`) : ''),
 );
 console.log(dim(`     工具：${toolsUsed}/${TOOLS.size} 個受控詞彙有作品，${toolsWithPage} 個達建頁門檻（≥ ${MIN_TOOL_WORKS} 部）`));
+{
+  const recs = live.creators.map((c) => getRecognition(c.data));
+  const n = (k) => recs.filter((r) => r.keys.includes(k)).length;
+  const unmatched = live.creators.flatMap((c) => (Array.isArray(c.data.awards) ? c.data.awards : [])).filter((a) => a?.status === 'winner' && !a.contest).length;
+  console.log(
+    dim(
+      `     肯定標章：獲獎肯定 ${n('award')} 位、社群影響力 ${n('audience')} 位、任一 ${recs.filter((r) => r.keys.length).length} 位；` +
+        `比賽登記表 ${CONTESTS.length} 筆，${unmatched} 筆得獎紀錄還沒對應比賽（不列入判定）`,
+    ),
+  );
+}
 console.log('');
 
 if (errors.length) {

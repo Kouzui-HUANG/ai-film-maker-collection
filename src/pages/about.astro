@@ -12,6 +12,11 @@ import { getSiteData } from '../data/queries';
 import { TOOLS } from '../data/tools';
 import { GENRES } from '../data/genres';
 import { fmtDate } from '../data/events';
+import {
+  RECOGNITION_META,
+  AWARD_MIN_TOP_PRIZE_TWD,
+  AUDIENCE_MIN,
+} from '../data/recognition.mjs';
 
 const d = await getSiteData();
 
@@ -19,7 +24,7 @@ const pageUrl = absUrl('/about/');
 const title = '關於圖鑑・收錄準則';
 const description =
   '台灣AI影視創作者圖鑑的定位與收錄準則：至少三部公開作品、AI 生成畫面佔主要比例、位於台灣或港澳等繁體中文地區、作品可公開嵌入並標示使用工具。' +
-  '另說明資料整理方式、作品授權與影片嵌入聲明、更正與退出機制。';
+  '另說明肯定標章（獲獎肯定、社群影響力）的判定、資料整理方式、作品授權與影片嵌入聲明、更正與退出機制。';
 
 const aboutSchema = {
   '@context': 'https://schema.org',
@@ -39,14 +44,22 @@ const breadcrumbs = [{ name: '關於圖鑑', item: pageUrl }];
 const sections = [
   { id: 'what', no: '01', label: '這是什麼' },
   { id: 'criteria', no: '02', label: '收錄準則' },
-  { id: 'method', no: '03', label: '資料整理方式' },
-  { id: 'rights', no: '04', label: '授權與嵌入聲明' },
-  { id: 'exit', no: '05', label: '更正與退出' },
-  { id: 'benefit', no: '06', label: '對創作者的意義' },
-  { id: 'contact', no: '07', label: '聯絡方式' },
+  { id: 'recognition', no: '03', label: '肯定標章' },
+  { id: 'method', no: '04', label: '資料整理方式' },
+  { id: 'rights', no: '05', label: '授權與嵌入聲明' },
+  { id: 'exit', no: '06', label: '更正與退出' },
+  { id: 'benefit', no: '07', label: '對創作者的意義' },
+  { id: 'contact', no: '08', label: '聯絡方式' },
 ];
 
 const mailto = `mailto:${SITE.email}`;
+
+const awardMin = `NT$${AWARD_MIN_TOP_PRIZE_TWD.toLocaleString('en-US')}`;
+const audienceMin = AUDIENCE_MIN.toLocaleString('en-US');
+const recCount = {
+  award: d.creators.filter((c) => c.recognition.keys.includes('award')).length,
+  audience: d.creators.filter((c) => c.recognition.keys.includes('audience')).length,
+};
 ---
 
 <BaseLayout title={title} seoTitle={title} description={description} schemas={[aboutSchema]} breadcrumbs={breadcrumbs}>
@@ -161,6 +174,32 @@ const mailto = `mailto:${SITE.email}`;
           收錄途徑有兩種：<strong>編輯部主動邀請</strong>，以及<strong>讀者推薦或創作者自薦</strong>（請至
           <a href={routes.contact()}>聯絡／推薦收錄</a>）。兩者都經同一套準則審閱。
           本圖鑑不收費、不接受付費收錄，也不因贊助改變排序。
+        </p>
+
+        <h2 id="recognition">肯定標章</h2>
+        <p>
+          收錄準則是門檻；肯定標章標出門檻之上、有外部肯定的創作者，方便委託方與讀者快速找到經過檢驗的人選。標章分兩軌，彼此獨立，可以只有其中一枚，也可以兩枚都有。
+          標章不影響編號與排序，只標示在總表、創作者卡片與個人頁上：暖白徽記與肖像外的暖白環是「{RECOGNITION_META.award.label}」，靛藍徽記與靛藍環是「{RECOGNITION_META.audience.label}」，兩者皆有時暖白環在內、靛藍環在外。
+          總表可以只看有標章的創作者。
+        </p>
+        <ol class="criteria">
+          <li>
+            <strong>{RECOGNITION_META.award.label}：在首獎現金 {awardMin} 以上的比賽中得獎。</strong>
+            <span>
+              名次、優選、佳作、評審獎、特別獎與人氣獎都算；入圍、入選與短名單不算。首獎金額只計現金，算力、點數、設備與獎盃不計入；外幣依得獎當年的台灣銀行匯率換算，沒有現金獎金的影展獎項不在此列。團隊得獎時，條目列名的成員都算。
+            </span>
+          </li>
+          <li>
+            <strong>{RECOGNITION_META.audience.label}：單一社群平台的追蹤者或訂閱數達 {audienceMin} 以上。</strong>
+            <span>
+              只計條目社群連結列出的帳號（本人，或本人主持的工作室），不同平台的人數不加總。人數記下查核日，每季重查一次；低於門檻時撤下標章。
+            </span>
+          </li>
+        </ol>
+        <p>
+          每場比賽的首獎金額與出處由編輯部查核登記，依據寫在各創作者頁的標章旁。同一套規則適用於所有收錄者，編輯部成員本人的條目也不例外。
+          目前有 {recCount.award} 位獲得「{RECOGNITION_META.award.label}」、{recCount.audience} 位獲得「{RECOGNITION_META.audience.label}」。
+          得獎紀錄或追蹤人數有更新，請至 <a href={routes.contact()}>聯絡／推薦收錄</a> 來信並附上出處。
         </p>
 
         <h2 id="method">我們怎麼整理資料</h2>

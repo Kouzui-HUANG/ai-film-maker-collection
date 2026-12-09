@@ -1,0 +1,39 @@
+---
+/**
+ * RecognitionBadges — 肯定標章徽記（獲獎肯定／社群影響力）
+ *
+ *   <RecognitionBadges recognition={creator.recognition} />
+ *
+ * 判定在 src/data/recognition.mjs；沒有任何標章時不輸出。
+ * 順序固定：獲獎肯定在前、社群影響力在後。title 是滑過時看到的依據（比賽與首獎金額、平台人數與查核日）。
+ * 獲獎肯定沿用作品卡「得獎」角標的暖白實心 .badge；社群影響力用靛藍 .badge--accent。
+ * 肖像框（同一組顏色）是另一半，見 global.css 的 .rec-ring。
+ */
+import {
+  RECOGNITION_META,
+  recognitionTitle,
+  type Recognition,
+} from '../data/recognition.mjs';
+
+interface Props {
+  recognition: Recognition;
+  class?: string;
+}
+
+const { recognition, class: className } = Astro.props;
+---
+
+{recognition.keys.length > 0 && (
+  <ul class:list={['rec-badges', className]} aria-label="肯定標章">
+    {recognition.keys.map((k) => (
+      <li>
+        <span
+          class:list={['badge', 'rec-badge', `rec-badge--${k}`, k === 'audience' && 'badge--accent']}
+          title={recognitionTitle(recognition, k)}
+        >
+          {RECOGNITION_META[k].label}
+        </span>
+      </li>
+    ))}
+  </ul>
+)}

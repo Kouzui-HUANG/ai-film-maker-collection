@@ -20,15 +20,23 @@ awards:
   - year: 2026
     title: "GMI Cloud × Wan × DV ASIA・AI 影視職人創作大賽"
     result: "第一名"
+    status: "winner"
+    contest: "gmi-ai-filmmaker-hackathon-2026"
   - year: 2025
     title: "Bouquet wiz AI MV 專業賽"
     result: "第二名"
+    status: "winner"
+    contest: "bouquet-wiz-ai-mv-2025"
   - year: 2024
     title: "台灣金星設計獎・社會組 AI 類"
     result: "特優獎"
+    status: "winner"
+    contest: "taiwan-top-star-2024"
   - year: 2024
     title: "台灣 AI 生成大賽・鳥巢盃"
     result: "第四名"
+    status: "winner"
+    contest: "birdnest-cup-2024"
 listedAt: "2026-09-14"
 updatedAt: "2026-09-14"
 ---
@@ -41,7 +49,7 @@ Sokushijin 在[公開作品集](https://www.cake.me/portfolios/sokushijin-2023-2
 
 ## 從即時出圖到設計獎
 
-2024 年，Sokushijin 在台灣 AI 生成大賽鳥巢盃的現場實機賽，以四分鐘內用 Midjourney 交件的作品拿下第四名；同年《油與水》獲[台灣金星設計獎](https://www.taiwantopstar.com/node/4663)社會組 AI 類特優獎。社群簡介另記載曾任大學講師，但創作題材刻意不設固定邊界，角色設計、動漫風格、錯視與視覺實驗都在範圍內。
+2024 年，Sokushijin 在台灣 AI 生成大賽鳥巢盃的現場實機賽，以四分鐘內用 Midjourney 交件的作品拿下第四名；同年《油與水》獲[台灣金星設計獎](https://taiwantstar.com/node/4663)社會組 AI 類特優獎。社群簡介另記載曾任大學講師，但創作題材刻意不設固定邊界，角色設計、動漫風格、錯視與視覺實驗都在範圍內。
 
 ## 《Flora Rebirth：光之彼端》
 

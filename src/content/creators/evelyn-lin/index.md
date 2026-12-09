@@ -18,6 +18,8 @@ awards:
   - year: 2026
     title: "GMI Cloud × Wan × DV ASIA・AI 影視職人創作大賽"
     result: "第二名"
+    status: "winner"
+    contest: "gmi-ai-filmmaker-hackathon-2026"
 listedAt: "2026-09-13"
 ---
 

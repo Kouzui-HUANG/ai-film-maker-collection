@@ -16,6 +16,10 @@ sameAs:
   youtube: "https://www.youtube.com/channel/UCb1qpwAgcFM4CRv4n9uwkJQ"
   instagram: "https://www.instagram.com/coffee_time_corgi/"
   website: "https://lnk.bio/petai"
+audience:
+  - platform: "youtube"
+    count: 45700
+    checkedAt: "2026-12-09"
 listedAt: "2026-09-14"
 ---
 

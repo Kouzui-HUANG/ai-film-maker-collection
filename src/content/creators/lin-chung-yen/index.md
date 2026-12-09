@@ -23,15 +23,25 @@ awards:
   - year: 2026
     title: "GMI Cloud × Wan × DV ASIA・AI 影視職人創作大賽"
     result: "第二名"
+    status: "winner"
+    contest: "gmi-ai-filmmaker-hackathon-2026"
   - year: 2026
     title: "Z-ORIGIN「如果神獸真的存在」AI 挑戰賽（Ztor）"
     result: "《台灣神獸 椰香乖乖虎》Ztor 評審獎銀獎"
+    status: "winner"
+    contest: "ztor-z-origin-mythic-2026"
   - year: 2026
     title: "AI London Film Festival"
     result: "入圍"
+    status: "finalist"
   - year: 2025
     title: "Artiver AI Art Awards"
     result: "決賽入圍"
+    status: "finalist"
+audience:
+  - platform: "youtube"
+    count: 6260
+    checkedAt: "2026-12-09"
 listedAt: "2026-09-13"
 updatedAt: "2026-11-16"
 ---

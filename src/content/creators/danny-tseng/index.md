@@ -21,15 +21,27 @@ awards:
   - year: 2025
     title: "The Dor Awards（首屆）"
     result: "第二名（Silver Award）"
+    status: "winner"
+    contest: "the-dor-awards-2025"
   - year: 2025
-    title: "Curious Refuge 年度 AI 恐怖片大賽"
-    result: "第四名"
+    title: "Curious Refuge 第三屆 AI 恐怖片大賽"
+    result: "第四名（官方只公布前三名與觀眾獎）"
+    status: "finalist"
   - year: 2025
     title: "Project Odyssey Season 2"
-    result: "ElevenLabs Award 亞軍"
+    result: "KLING Award 第二名、ElevenLabs Award Runner Up"
+    status: "winner"
+    contest: "project-odyssey-s2-2025"
   - year: 2025
     title: "金馬創投會議《引魂燈》"
     result: "udnFunLife IP 延伸潛力獎"
+    status: "winner"
+    contest: "golden-horse-fpp-2025"
+  - year: 2024
+    title: "Curious Refuge 第二屆 AI 恐怖片大賽"
+    result: "《Water》第三名"
+    status: "winner"
+    contest: "curious-refuge-ai-horror-2024"
 listedAt: "2026-09-14"
 ---
 
@@ -47,7 +59,7 @@ listedAt: "2026-09-14"
 
 故事是三個不懂規矩的美國觀光客在日本互相慫恿、硬穿過鳥居，誤入結界另一側，被日本妖怪一一收拾。全片採偽紀錄片形式與手持鏡頭，[沒有任何一格實拍畫面](https://www.incgmedia.com/spotlight/ai-shortfilm-torii)。AI 視覺設計由雙胞胎組合 **JS Twins**（陳宇桓 Justin Chen、陳宇桐 Stone Chen）負責。
 
-成績是兩座國際獎項：首屆 AI 電影獎 **The Dor Awards 第二名**（Silver Award，獎金一萬美元；該屆評審包含 Beeple、《黑色追緝令》編劇 Roger Avary 與《駭客任務》視效總監 John Gaeta），以及國際 AI 創作者平台 **Curious Refuge** 年度 AI 恐怖片大賽第四名。
+最亮眼的成績是首屆 AI 電影獎 **The Dor Awards 第二名**（Silver Award，獎金一萬美元；該屆評審包含 Beeple、《黑色追緝令》編劇 Roger Avary 與《駭客任務》視效總監 John Gaeta），另據 TVBS 報導與本人自述，在國際 AI 創作者平台 **Curious Refuge** 第三屆 AI 恐怖片大賽排名第四（官方只公布前三名與觀眾獎）。
 
 比獎項更常被引用的是製作數字。曾敬懿受訪時說，這支片從發想到完成只花兩週，其中生成製作約一週；同樣的場景若照傳統方式赴日實拍，預算大約要 200 到 300 萬元。靈感則來自他造訪嚴島神社時的一個念頭：「鳥居是神聖的結界，那另一端是否藏著禁忌的異域？」
 
@@ -58,11 +70,11 @@ listedAt: "2026-09-14"
 他的 YouTube 頻道自 2024 年底起累積了十餘支 AI 作品，題材跨度相當大：
 
 - 《**The Tower**》（2026）——11 分鐘的末世題材 4K 短片，是他個人頻道上流量最高的一支（逾 22 萬次觀看）。荒原上的孤塔裡，老人與男孩靠一口井養著世界僅存的綠意，直到一個受傷的陌生人闖入。他自述原本只是想測試一套追求寫實與電影感的工作流，「結果變成 11 分鐘」
-- 《**Dear Grandma**》（2025）——寫給祖母的一封影像家書，投件 Project Odyssey Season 2，入選 Storytelling 類 TOP 25 並拿下 [ElevenLabs Award 亞軍](https://elevenlabs.io/blog/announcing-the-elevenlabs-award-winners-in-the-project-odyssey-ai-film-competition)
+- 《**Dear Grandma**》（2025）——寫給祖母的一封影像家書，投件 Project Odyssey Season 2，入選 Storytelling 類 TOP 25 並拿下 [KLING Award 第二名](https://www.projectodyssey.ai/season-2-awards)（獎金 1,500 美元），也名列 [ElevenLabs Award](https://elevenlabs.io/blog/announcing-the-elevenlabs-award-winners-in-the-project-odyssey-ai-film-competition) 前三名之後的 Runner Up
 - 《**MECH**》（2026）與《**BUG SQUAD**》（2026）——兩部原創 AI 影集試播集，前者是機甲競技，後者是巨型變異昆蟲的驅除小隊動畫，編劇 Tamila Wu
 - 《**EMERALD**》（2025）——以 1.43:1 的 IMAX 比例製作的視覺詩，刻意用直式構圖擴張畫面內的臨場感
 - 《**SAMSARA**》與《**The Last Dance**》——兩度投件 Runway 的 **GEN:48** 限時挑戰（第四屆與 Aleph 特別場）
-- 另有《**塚 Graveyard**》《**Water**》《**DRIVER**》《**BEAUTY**》《**VENUS**》《**V**》等短片；據坎城發表的[外電資料](https://www.screendaily.com/news/danny-tsengs-taiwan-horror-revive-set-for-cannes-launch-with-mokster-films/5216348.article)，《塚 Graveyard》與《Water》也在 Project Odyssey、Curious Refuge 等國際競賽獲得獎項
+- 另有《**塚 Graveyard**》《**Water**》《**DRIVER**》《**BEAUTY**》《**VENUS**》《**V**》等短片；據坎城發表的[外電資料](https://www.screendaily.com/news/danny-tsengs-taiwan-horror-revive-set-for-cannes-launch-with-mokster-films/5216348.article)，《塚 Graveyard》與《Water》也在 Project Odyssey、Curious Refuge 等國際競賽獲得獎項；其中《Water》是 Curious Refuge 2024 年第二屆 AI 恐怖片大賽的[第三名](https://curiousrefuge.com/ai-horror-film-contest-2024)
 
 ## 工具與工作流
 
@@ -81,7 +93,7 @@ Magnific 與 Dreamina 目前不在本站的工具受控詞彙內，僅在此註�
 
 故事講一位旅美的台灣藝術家因母親過世返鄉，家人採用了能重現亡者樣貌的高階殯葬服務「Revive」。這項技術讓她停滯的創作生涯重新啟動，卻也一點一點侵蝕她的自我；直到一連串無法解釋的意外發生，她開始懷疑——那個引導著她人生的存在，真的是母親嗎？
 
-值得對照的是，2025 金馬創投會議有一個發起日影視的企劃《**引魂燈**》，拿下該年新設的 [udnFunLife IP 延伸潛力獎](https://udn.com/news/story/7266/9152150)，官方簡介寫的是「結合 AI 影像與實拍的恐怖驚悚片，以 AI 象徵科技時代的『現代鬼魂』，展開一段母女間無法擺脫的精神糾纏」；而曾敬懿在央廣的訪談裡也明說，他要拿《引魂燈》去金馬創投提案，結合真人演員與 AI 技術。兩者的母女設定、科技招魂的核心與出品方都吻合，《引魂燈》極可能就是《Revive》的中文片名——不過目前沒有任何一則報導把兩者明講成同一案，本站據實標註為推斷。
+值得對照的是，2025 金馬創投會議有一個發起日影視的企劃《**引魂燈**》，拿下該年新設的 [udnFunLife IP 延伸潛力獎](https://reading.udn.com/read/story/124410/9154788)，官方簡介寫的是「結合 AI 影像與實拍的恐怖驚悚片，以 AI 象徵科技時代的『現代鬼魂』，展開一段母女間無法擺脫的精神糾纏」；而曾敬懿在央廣的訪談裡也明說，他要拿《引魂燈》去金馬創投提案，結合真人演員與 AI 技術。兩者的母女設定、科技招魂的核心與出品方都吻合，《引魂燈》極可能就是《Revive》的中文片名——不過目前沒有任何一則報導把兩者明講成同一案，本站據實標註為推斷。
 
 ## 四地代理
 

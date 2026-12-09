@@ -7,6 +7,7 @@
  *   row : 肖像 56px（1:1 裁切、.frame--portrait 濾鏡）左；右邊 .no + 名字(+nameEn) + tagline
  *         + 工具 chips（最多 4 個，其餘「+N」）；右端「N 部作品」（有 workCount 才顯示）
  *   tile: 肖像 4:5 上、下方 .no / 名字 / tagline（首頁「最新收錄」5 格用）
+ *   兩種都會在名字下方列肯定標章（RecognitionBadges），肖像加 .rec-ring 外框。
  *
  * 整張卡是一個 <a href={routes.creator(slug)}>；因此 chips 一律非連結（避免巢狀 <a>）。
  * workCount 未傳時，若 creator 是 Creator（有 workCount 欄位）則自動採用。
@@ -15,6 +16,8 @@ import { Image } from 'astro:assets';
 import type { Creator, CreatorRef } from '../data/queries';
 import { routes } from '../data/site';
 import { toolLabel } from '../data/tools';
+import RecognitionBadges from './RecognitionBadges.astro';
+import { RECOGNITION_META } from '../data/recognition.mjs';
 
 interface Props {
   creator: Creator | CreatorRef;
@@ -32,11 +35,17 @@ const shownTools = creator.tools.slice(0, MAX_CHIPS);
 const restTools = creator.tools.length - shownTools.length;
 const noLabel = `No.${String(creator.no).padStart(3, '0')}`;
 const url = routes.creator(creator.slug);
+const recKeys = creator.recognition.keys;
+const figureClass = ['frame', 'frame--portrait', 'ccard__figure', recKeys.length > 0 && 'rec-ring'];
+const dataRec = recKeys.join(' ') || undefined;
+/* 整張卡是連結且用 aria-label，標章要寫進去，否則螢幕閱讀器讀不到 */
+const recText = recKeys.length ? `（${recKeys.map((k) => RECOGNITION_META[k].label).join('、')}）` : '';
+const ariaLabel = `${noLabel} ${creator.name}${recText}：${creator.tagline}`;
 ---
 
 {variant === 'row' ? (
-  <a class="ccard ccard--row" href={url} aria-label={`${noLabel} ${creator.name}：${creator.tagline}`}>
-    <figure class="frame frame--portrait ccard__figure">
+  <a class="ccard ccard--row" href={url} aria-label={ariaLabel}>
+    <figure class:list={figureClass} data-rec={dataRec}>
       <Image
         src={creator.portrait}
         alt={creator.portraitAlt}
@@ -57,6 +66,7 @@ const url = routes.creator(creator.slug);
           {creator.nameEn && <span class="ccard__name-en">{creator.nameEn}</span>}
         </h3>
       </div>
+      <RecognitionBadges recognition={creator.recognition} />
       <p class="ccard__tagline">{creator.tagline}</p>
       <ul class="chips ccard__chips" aria-label="主力工具">
         {shownTools.map((t) => (
@@ -76,8 +86,8 @@ const url = routes.creator(creator.slug);
     )}
   </a>
 ) : (
-  <a class="ccard ccard--tile" href={url} aria-label={`${noLabel} ${creator.name}：${creator.tagline}`}>
-    <figure class="frame frame--portrait ccard__figure">
+  <a class="ccard ccard--tile" href={url} aria-label={ariaLabel}>
+    <figure class:list={figureClass} data-rec={dataRec}>
       <Image
         src={creator.portrait}
         alt={creator.portraitAlt}
@@ -96,6 +106,7 @@ const url = routes.creator(creator.slug);
         {creator.name}
         {creator.nameEn && <span class="ccard__name-en">{creator.nameEn}</span>}
       </h3>
+      <RecognitionBadges recognition={creator.recognition} class="ccard__rec" />
       <p class="ccard__tagline">{creator.tagline}</p>
     </div>
   </a>
@@ -215,6 +226,14 @@ const url = routes.creator(creator.slug);
   .ccard--tile .ccard__name-en {
     display: block;
     margin: 4px 0 0;
+  }
+  .ccard--tile :global(.ccard__rec) {
+    margin: 4px 0 2px;
+  }
+  /* 大肖像的肯定框加粗一級 */
+  .ccard--tile .ccard__figure.rec-ring {
+    --rec-w: 3px;
+    --rec-gap: 3px;
   }
   .ccard--tile .ccard__tagline {
     display: -webkit-box;

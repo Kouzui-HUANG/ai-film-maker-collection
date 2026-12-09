@@ -18,6 +18,8 @@ awards:
   - year: 2026
     title: "2026 就「AI」台灣 AI 創作大賽（孵科未來）"
     result: "AI 短片組第一名《地獄外送員》"
+    status: "winner"
+    contest: "foco-future-ai-taiwan-2026"
 listedAt: "2026-11-15"
 ---
 

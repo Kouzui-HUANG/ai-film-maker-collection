@@ -20,6 +20,7 @@ awards:
   - year: 2026
     title: "OMNI International AI Film Festival・Hyperphantasia"
     result: "《H.I. / Human Intelligence》入圍"
+    status: "finalist"
 listedAt: "2026-09-16"
 ---
 

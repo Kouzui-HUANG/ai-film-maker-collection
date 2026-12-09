@@ -65,6 +65,18 @@ const creators = defineCollection({
             year: z.number().int(),
             title: z.string(),
             result: z.string(),              // 首獎 / 入圍 / 評審團獎
+            status: z.enum(['winner', 'finalist', 'selection']), // 得獎（含名次、佳作、特別獎）／入圍或短名單／官方入選
+            contest: z.string().optional(),  // 比賽登記表 id → src/data/contests.mjs（「獲獎肯定」判定用）
+          }),
+        )
+        .optional(),
+      /* 社群人數：只記達「社群影響力」門檻的平台（src/data/recognition.mjs），帳號須列在 sameAs；每季重查 */
+      audience: z
+        .array(
+          z.object({
+            platform: z.enum(['youtube', 'instagram', 'facebook', 'threads', 'x']),
+            count: z.number().int().positive(),
+            checkedAt: dateStr,              // 查核日
           }),
         )
         .optional(),

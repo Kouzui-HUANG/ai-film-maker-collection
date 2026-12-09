@@ -20,9 +20,12 @@ awards:
   - year: 2026
     title: "AI Film Festival Japan × LOOP 2126 Prelude"
     result: "《The Tree》Grand Prix"
+    status: "winner"
+    contest: "aifj-loop-2126-prelude-2026"
   - year: 2025
     title: "The Shortest AI Film Festival／Forward Festival Berlin"
     result: "《The Tree》Official Selection・柏林放映"
+    status: "selection"
 listedAt: "2026-09-16"
 ---
 

@@ -17,6 +17,10 @@ sameAs:
   instagram: "https://www.instagram.com/pound0423/"
   threads: "https://www.threads.com/@pound0423"
   website: "https://portaly.cc/pound"
+audience:
+  - platform: "youtube"
+    count: 108000
+    checkedAt: "2026-12-09"
 listedAt: "2026-09-14"
 ---
 

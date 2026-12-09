@@ -103,9 +103,16 @@ ai-film-maker-collection/
 ### 新增創作者
 
 1. 建立 `src/content/creators/<slug>/`，放 `index.md` 與 `portrait.jpg`（建議 800×1000，4:5）。
-2. `index.md` 的 frontmatter 照現有條目填：`no`（圖鑑編號，**不可重複、不可跳號**，接在現有最大號之後）、`name` / `nameEn` / `slug` / `tagline`（40 字內）/ `bio`（150–250 字）/ `seoTitle`（選填，45 字內；`<title>` 會再加站名後綴，但標題本身超過 30 個全形字寬時省略後綴）/ `portrait` / `portraitAlt` / `tools` / `genres` / `region` / `role` / `sameAs`（社群連結：youtube / instagram / x / threads / facebook / vimeo / website，必須是完整 http(s) URL；其他 key 會被 schema 靜默丟掉）/ `email`（選填，公開聯絡信箱，本人提供或同意公開才填，純位址不加 `mailto:`）/ `awards` / `featuredWork`（選填，指定資料格網「代表作」的作品 slug；省略時取最新一部）/ `listedAt`（收錄日）/ `updatedAt`（選填，資料更新日）。中文標題與名稱之間不留半形空格（子標題用「・」或「：」）。
+2. `index.md` 的 frontmatter 照現有條目填：`no`（圖鑑編號，**不可重複、不可跳號**，接在現有最大號之後）、`name` / `nameEn` / `slug` / `tagline`（40 字內）/ `bio`（150–250 字）/ `seoTitle`（選填，45 字內；`<title>` 會再加站名後綴，但標題本身超過 30 個全形字寬時省略後綴）/ `portrait` / `portraitAlt` / `tools` / `genres` / `region` / `role` / `sameAs`（社群連結：youtube / instagram / x / threads / facebook / vimeo / website，必須是完整 http(s) URL；其他 key 會被 schema 靜默丟掉）/ `email`（選填，公開聯絡信箱，本人提供或同意公開才填，純位址不加 `mailto:`）/ `awards`（每筆要有 `status`：winner 得獎（含名次、佳作、特別獎）／finalist 入圍或短名單／selection 官方入選；得獎且比賽已登記時填 `contest`）/ `audience`（選填，只記達「社群影響力」門檻的平台，見下方「肯定標章」）/ `featuredWork`（選填，指定資料格網「代表作」的作品 slug；省略時取最新一部）/ `listedAt`（收錄日）/ `updatedAt`（選填，資料更新日）。中文標題與名稱之間不留半形空格（子標題用「・」或「：」）。
 3. 正文（`---` 之後）寫「創作方法」等段落，會顯示在創作者頁 bio 之下。
 4. `npm run check`。
+
+### 肯定標章（獲獎肯定／社群影響力）
+
+總表、創作者卡片與個人頁上的兩枚標章，公開準則在 `/about/#recognition`，門檻與判定在 `src/data/recognition.mjs`（`AWARD_MIN_TOP_PRIZE_TWD`、`AUDIENCE_MIN`，改門檻只動這裡，`/about/` 與總表註記會跟著變）。
+
+- **獲獎肯定**：`awards` 裡 `status: "winner"` 且 `contest` 指到的比賽首獎現金 ≥ 門檻。比賽記在 `src/data/contests.mjs`，一屆一筆：`topPrize` 只記現金（算力、點數、設備、獎盃寫在 `note`），首獎確定沒有現金寫 `null`，外幣的 `twd` 依得獎當年台銀匯率概算，`source` 要是寫出金額的頁面。查不到金額的比賽先不登記，那筆得獎紀錄就不填 `contest`（`npm run check` 的統計列會顯示還有幾筆沒對應）。
+- **社群影響力**：`audience` 只記達門檻的平台（`platform` / `count` / `checkedAt`），帳號必須列在 `sameAs`，不同平台不加總。每季跑一次 `node scripts/check-audience.mjs --write`：YouTube 訂閱數會自動抓回來寫進檔案（跌破門檻的會刪掉），Instagram／Facebook／Threads／X 會列成清單，要在瀏覽器登入後人工查、手動改。查核日超過 120 天 `npm run check` 會警告。
 
 ### 新增作品（用 `new-work.mjs`）
 

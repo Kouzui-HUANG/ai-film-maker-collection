@@ -21,21 +21,31 @@ awards:
   - year: 2026
     title: "西班牙 Pineapple Animation Festival"
     result: "最佳環境題材動畫獎"
+    status: "winner"
+    contest: "pineapple-animation-festival-2026"
   - year: 2026
     title: "AI FilmFest Serbia"
     result: "官方入選"
+    status: "selection"
   - year: 2026
-    title: "博達運動・澳洲主題 AI 創作大賽"
+    title: "博斯運動台・歡慶澳洲國慶－澳洲主題 AI 創作大賞"
     result: "特優"
+    status: "winner"
+    contest: "sportcast-australia-day-ai-2026"
   - year: 2026
     title: "Z-ORIGIN「如果神獸真的存在」AI 挑戰賽（Ztor）"
     result: "《雨忘了怎麼下》Ztor 評審獎銅獎"
+    status: "winner"
+    contest: "ztor-z-origin-mythic-2026"
   - year: 2025
     title: "臺北生成藝術節"
     result: "冠軍"
+    status: "winner"
+    contest: "taipei-genartfest-2025"
   - year: 2025
     title: "LIFE ART 國際 AI 電影節"
     result: "入圍"
+    status: "finalist"
 listedAt: "2026-09-13"
 updatedAt: "2026-11-15"
 ---

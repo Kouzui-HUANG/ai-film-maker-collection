@@ -532,6 +532,44 @@ button.chip[aria-pressed='true'] {
   border: 1px solid var(--ink);
 }
 
+/* ── 肯定標章（RecognitionBadges；規則在 src/data/recognition.mjs）──
+   獲獎肯定＝暖白實心（同作品卡「得獎」角標）；社群影響力＝靛藍實心。
+   這兩枚是「accent 每 viewport ≤ 3 處」的例外：總表要能一眼掃出誰有標章。 */
+.rec-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rec-badge {
+  white-space: nowrap;
+}
+
+/* 肯定標章的肖像框：在肖像外留一道縫再畫環——獲獎肯定＝暖白環、社群影響力＝靛藍環；
+   兩者皆有時暖白在內、靛藍在外。data-rec 是 recognition.keys 以空白串接。
+   內環用 outline（縫是真的透明）；雙環的外環用 box-shadow，第二道縫要塗成底色，所以有 --rec-bg。
+   都不佔版面，也不會被 .frame 自己的 overflow 裁掉。 */
+.rec-ring {
+  --rec-w: 2px;
+  --rec-gap: 2px;
+  --rec-bg: var(--paper);
+  outline: var(--rec-w) solid var(--ink);
+  outline-offset: var(--rec-gap);
+}
+.rec-ring[data-rec='audience'] {
+  outline-color: var(--accent);
+}
+.rec-ring[data-rec='award audience'] {
+  box-shadow:
+    0 0 0 calc(var(--rec-gap) * 2 + var(--rec-w)) var(--rec-bg),
+    0 0 0 calc(var(--rec-gap) * 2 + var(--rec-w) * 2) var(--accent);
+}
+.table tbody tr:hover .rec-ring {
+  --rec-bg: var(--paper-alt);
+}
+
 /* ── 資料欄位格網（圖鑑感的關鍵：每個實體頁跑同樣的欄位順序） ── */
 .data-grid {
   display: grid;

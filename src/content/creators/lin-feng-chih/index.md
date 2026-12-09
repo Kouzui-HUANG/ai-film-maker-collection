@@ -19,9 +19,13 @@ awards:
   - year: 2026
     title: "2026 就「AI」台灣 AI 創作大賽（孵科未來）"
     result: "AI 短片組第三名《瀾墟：深海之門》"
+    status: "winner"
+    contest: "foco-future-ai-taiwan-2026"
   - year: 2026
     title: "Z-ORIGIN「如果神獸真的存在」AI 挑戰賽（Ztor）"
     result: "《山神之眷》Ztor 評審獎金獎、人氣票選獎銅獎"
+    status: "winner"
+    contest: "ztor-z-origin-mythic-2026"
 listedAt: "2026-11-15"
 ---
 

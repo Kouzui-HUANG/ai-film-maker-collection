@@ -2,11 +2,14 @@
 /**
  * /creator/<slug>/ — 創作者個人頁（核心資產，設計文件 §6-3、§4-1）
  *
- * 版面：兩欄頭部（肖像 + 認證章 │ 名字 / tagline / 社群 / 資料格網）
+ * 版面：兩欄頭部（肖像 + 認證章 │ 名字 / tagline / 肯定標章 / 資料格網 / 社群）
  *      → 簡介 → WORKS 作品 → AWARDS 得獎 → READ 相關訪談 → 分享 / 上下一位
  *
  * 資料格網欄位順序固定（收錄日 │ 地區 │ 角色 │ 主力工具 │ 作品類型 │ 作品數 │ 代表作 │ 得獎），
  * 沒有值顯示「—」而非隱藏——每位創作者一模一樣的順序，讀者才能橫向比較。
+ *
+ * 肯定標章（獲獎肯定／社群影響力）：肖像加 .rec-ring 外框、tagline 下列出每枚標章的依據，
+ * 得獎表中構成「獲獎肯定」的那幾筆另註首獎金額。判定見 src/data/recognition.mjs。
  *
  * schema：Person（@id = creatorId）＋ ItemList of VideoObject；ogType="profile"
  */
@@ -19,6 +22,12 @@ import { routes, absRoutes, absAsset } from '../../data/site';
 import { toolLabel, toolHasPage } from '../../data/tools';
 import { genreLabel, POST_TYPE_LABEL } from '../../data/genres';
 import { fmtDate } from '../../data/events';
+import {
+  RECOGNITION_META,
+  AUDIENCE_PLATFORMS,
+  fmtTopPrize,
+  fmtAudience,
+} from '../../data/recognition.mjs';
 
 export async function getStaticPaths() {
   const d = await getSiteData();
@@ -62,6 +71,11 @@ const socialLinks = Object.entries(sameAs ?? {})
 const awardRows = [...(awards ?? [])].sort((a, b) => b.year - a.year);
 const topResultRe = /首獎|第一名|金獎|最佳|冠軍|大獎/;
 
+/* 肯定標章 */
+const rec = creator.recognition;
+const recAwardSet = new Set(rec.awards.map((x) => x.award));
+const contestOf = new Map(rec.awards.map((x) => [x.award, x.contest]));
+
 /* 靜態資產 → 絕對 URL：site.ts 的 absAsset()（Astro 圖片 src 在有 base 時已含 base，只補 origin） */
 const pageUrl = absRoutes.creator(slug);
 const personId = absRoutes.creatorId(slug);
@@ -87,6 +101,20 @@ const personSchema = {
   ...(region ? { homeLocation: { '@type': 'Place', name: region } } : {}),
   knowsAbout: tools.map(toolLabel),
   ...(awardRows.length ? { award: awardRows.map((a) => `${a.year} ${a.title}（${a.result}）`) } : {}),
+  ...(rec.audience.length
+    ? {
+        interactionStatistic: rec.audience.map((a) => ({
+          '@type': 'InteractionCounter',
+          interactionType: 'https://schema.org/FollowAction',
+          userInteractionCount: a.count,
+          interactionService: {
+            '@type': 'WebSite',
+            name: AUDIENCE_PLATFORMS[a.platform].label,
+            ...(sameAs?.[a.platform] ? { url: sameAs[a.platform] } : {}),
+          },
+        })),
+      }
+    : {}),
   ...(email ? { email } : {}),
   sameAs: socialLinks.map((s) => s.url),
   mainEntityOfPage: { '@type': 'ProfilePage', '@id': pageUrl },
@@ -143,7 +171,10 @@ const breadcrumbs = [
       <!-- ── 頭部：肖像 │ 名字・tagline・社群・資料格網 ─────────── -->
       <header class="profile">
         <div class="profile__media">
-          <figure class="frame frame--portrait profile__portrait">
+          <figure
+            class:list={['frame', 'frame--portrait', 'profile__portrait', rec.keys.length > 0 && 'rec-ring']}
+            data-rec={rec.keys.join(' ') || undefined}
+          >
             <Image
               src={creator.portrait}
               alt={creator.portraitAlt}
@@ -165,6 +196,44 @@ const breadcrumbs = [
             {nameEn && <span class="profile__name-en" itemprop="alternateName">{nameEn}</span>}
           </h1>
           <p class="profile__tagline" itemprop="description">{tagline}</p>
+
+          {rec.keys.length > 0 && (
+            <div class="profile__rec">
+              <ul class="profile__rec-list" aria-label="肯定標章">
+                {rec.awards.length > 0 && (
+                  <li class="profile__rec-item">
+                    <span class="badge rec-badge rec-badge--award">{RECOGNITION_META.award.label}</span>
+                    <ul class="profile__rec-basis">
+                      {rec.awards.map(({ award, contest }) => (
+                        <li>
+                          {award.year} {award.title}　{award.result}
+                          <span class="profile__rec-note">（{fmtTopPrize(contest)}）</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                )}
+                {rec.audience.length > 0 && (
+                  <li class="profile__rec-item">
+                    <span class="badge badge--accent rec-badge rec-badge--audience">{RECOGNITION_META.audience.label}</span>
+                    <ul class="profile__rec-basis">
+                      {rec.audience.map((a) => (
+                        <li>
+                          {sameAs?.[a.platform] ? (
+                            <a href={sameAs[a.platform]} target="_blank" rel="noopener noreferrer">{fmtAudience(a)}</a>
+                          ) : (
+                            fmtAudience(a)
+                          )}
+                          <span class="profile__rec-note">（{fmtDate(a.checkedAt)} 查核）</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                )}
+              </ul>
+              <a class="profile__rec-about" href={`${routes.about()}#recognition`}>肯定標章怎麼判定</a>
+            </div>
+          )}
 
           <!-- 資料格網：欄位順序固定，每位創作者一致 -->
           <dl class="data-grid profile__grid">
@@ -356,7 +425,14 @@ const breadcrumbs = [
                 {awardRows.map((a) => (
                   <tr>
                     <td class="num awards__year">{a.year}</td>
-                    <td class="awards__title">{a.title}</td>
+                    <td class="awards__title">
+                      {a.title}
+                      {recAwardSet.has(a) && (
+                        <span class="awards__rec">
+                          {RECOGNITION_META.award.label}依據・{fmtTopPrize(contestOf.get(a)!)}
+                        </span>
+                      )}
+                    </td>
                     <td class="awards__result">
                       <span class:list={['badge', !topResultRe.test(a.result) && 'badge--outline']}>{a.result}</span>
                     </td>
@@ -445,6 +521,11 @@ const breadcrumbs = [
   .profile__portrait {
     width: 100%;
   }
+  /* 大肖像的肯定框加粗一級 */
+  .profile__portrait.rec-ring {
+    --rec-w: 3px;
+    --rec-gap: 3px;
+  }
   .profile__chop {
     position: absolute;
     top: 12px;
@@ -482,6 +563,52 @@ const breadcrumbs = [
     line-height: 1.6;
     color: var(--ink-soft);
     max-width: 30em;
+  }
+
+  /* 肯定標章：徽記左、依據右（每項一行） */
+  .profile__rec {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .profile__rec-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .profile__rec-item {
+    display: grid;
+    grid-template-columns: 6.5em minmax(0, 1fr);
+    align-items: baseline;
+    gap: 12px;
+  }
+  .profile__rec-item .rec-badge {
+    justify-self: start;
+  }
+  .profile__rec-basis {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-serif);
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+  .profile__rec-note {
+    color: var(--muted);
+  }
+  .profile__rec-about {
+    align-self: flex-start;
+    font-family: var(--font-caps);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.02em;
   }
 
   /* 社群連結列 */
@@ -629,6 +756,14 @@ const breadcrumbs = [
     font-family: var(--font-serif);
     color: var(--ink);
   }
+  .awards__rec {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--font-caps);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
   .awards__result {
     width: 120px;
     white-space: nowrap;
@@ -740,6 +875,11 @@ const breadcrumbs = [
     }
     .profile__tagline {
       font-size: var(--fs-md);
+    }
+    /* 手機上肖像貼著版心邊緣，外環收窄，雙環才不會碰到螢幕邊 */
+    .profile__portrait.rec-ring {
+      --rec-w: 2px;
+      --rec-gap: 2px;
     }
     .profile__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));

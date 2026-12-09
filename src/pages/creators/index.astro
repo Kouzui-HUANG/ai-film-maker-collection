@@ -3,9 +3,10 @@
  * /creators/ — 圖鑑總表（本站最重要的單一頁面，設計文件 §6-2）
  *
  * 一頁列完所有創作者，不分頁、不捲動載入。
- * 細線表格：No. │ 肖像 │ 名字 + tagline │ 類型分類 │ 地區 │ 作品數 │ 收錄日
- * 排序（編號 / 收錄日 / 作品數）與篩選（類型分類 / 地區）都在前端做，
- * 網址同步 ?sort=&category=&region=，深連結進站可還原篩選態。
+ * 細線表格：No. │ 肖像 │ 名字 + 肯定標章 + tagline │ 類型分類 │ 地區 │ 作品數 │ 收錄日
+ * 排序（編號 / 收錄日 / 作品數）與篩選（類型分類 / 地區 / 肯定標章）都在前端做，
+ * 網址同步 ?sort=&category=&region=&recognition=，深連結進站可還原篩選態。
+ * 肯定標章（獲獎肯定／社群影響力）只標示不排序：名字下方徽記＋肖像框，判定見 src/data/recognition.mjs。
  *
  * schema：CollectionPage + mainEntity ItemList of Person
  */
@@ -15,6 +16,8 @@ import { getSiteData } from '../../data/queries';
 import { SITE, routes, absRoutes } from '../../data/site';
 import { CREATOR_CATEGORIES, creatorCategoryLabel } from '../../data/creator-categories';
 import { fmtDate } from '../../data/events';
+import RecognitionBadges from '../../components/RecognitionBadges.astro';
+import { RECOGNITION_META, AWARD_MIN_TOP_PRIZE_TWD, AUDIENCE_MIN } from '../../data/recognition.mjs';
 
 const d = await getSiteData();
 const creators = d.creators; // 已依編號正序
@@ -28,13 +31,22 @@ const categoryOptions = CREATOR_CATEGORIES.map((category) => ({ value: category.
 
 const regionOptions = Array.from(new Set(creators.map((c) => c.region).filter((r): r is string => !!r)));
 
+/* 肯定標章篩選：任一／單軌／兩者皆有 */
+const recognitionOptions = [
+  { value: 'any', label: '有任一標章' },
+  { value: 'award', label: RECOGNITION_META.award.label },
+  { value: 'audience', label: RECOGNITION_META.audience.label },
+  { value: 'both', label: '兩者皆有' },
+];
+const recognizedCount = creators.filter((c) => c.recognition.keys.length > 0).length;
+
 const noLabel = (n: number) => `No.${String(n).padStart(3, '0')}`;
 
 const title = '創作者圖鑑總表';
 const seoTitle = `創作者圖鑑總表：${creatorCount} 位創作者、類型分類與作品一覽`;
 const description =
   `圖鑑總表一頁列出全部 ${creatorCount} 位收錄的台灣 AI 影視創作者：編號、定位、類型分類、地區與作品數；` +
-  '可依類型分類與地區交叉篩選，並依編號、收錄日或作品數排序。';
+  '可依類型分類、地區與肯定標章（獲獎肯定、社群影響力）交叉篩選，並依編號、收錄日或作品數排序。';
 
 const collectionSchema = {
   '@context': 'https://schema.org',
@@ -78,6 +90,7 @@ const collectionSchema = {
         <p class="page-lead">
           本表一頁列出圖鑑收錄的全部創作者，依收錄編號排列。每列標示其定位、類型分類、所在地區與作品數；點名字進入個人頁，可見完整工具棧、作品、得獎紀錄與相關訪談。
           類型分類由編輯部人工標註，可用下方選單搭配地區交叉篩選、切換排序。
+          名字下方的徽記與肖像外框是<a href={`${routes.about()}#recognition`}>肯定標章</a>：暖白為「{RECOGNITION_META.award.label}」，靛藍為「{RECOGNITION_META.audience.label}」，可單獨篩選。
         </p>
         <p class="page-meta">
           共 {creatorCount} 位創作者、{workCount} 部作品，最後收錄於 {fmtDate(lastListed)}
@@ -109,6 +122,13 @@ const collectionSchema = {
                 {regionOptions.map((r) => <option value={r}>{r}</option>)}
               </select>
             </label>
+            <label class="dir-toolbar__field">
+              <span class="dir-toolbar__label">肯定標章</span>
+              <select class="select" id="dir-recognition" name="recognition">
+                <option value="">全部創作者</option>
+                {recognitionOptions.map((o) => <option value={o.value}>{o.label}</option>)}
+              </select>
+            </label>
             <button type="button" class="btn btn--ghost dir-toolbar__clear" id="dir-clear">清除篩選</button>
             <p class="page-meta dir-toolbar__count" id="dir-count" aria-live="polite">
               顯示 {creatorCount} 位
@@ -137,11 +157,15 @@ const collectionSchema = {
                     data-works={c.workCount}
                     data-categories={c.categories.join(',')}
                     data-region={c.region ?? ''}
+                    data-recognition={c.recognition.keys.join(',')}
                   >
                     <td class="dir__no"><span class="no">{noLabel(c.no)}</span></td>
                     <td class="dir__portrait">
                       <a href={routes.creator(c.slug)} tabindex="-1" aria-hidden="true" class="dir__portrait-link">
-                        <figure class="frame frame--portrait dir__figure">
+                        <figure
+                          class:list={['frame', 'frame--portrait', 'dir__figure', c.recognition.keys.length > 0 && 'rec-ring']}
+                          data-rec={c.recognition.keys.join(' ') || undefined}
+                        >
                           <Image
                             src={c.portrait}
                             alt=""
@@ -160,6 +184,7 @@ const collectionSchema = {
                         {c.name}
                         {c.nameEn && <span class="dir__name-en">{c.nameEn}</span>}
                       </a>
+                      <RecognitionBadges recognition={c.recognition} class="dir__rec" />
                       <p class="dir__tagline">{c.tagline}</p>
                     </td>
                     <td class="dir__categories">
@@ -186,6 +211,7 @@ const collectionSchema = {
 
           <p class="dir__note">
             表中「類型分類」是創作者主要投入的內容或技術方向；作品數以本站收錄為準，合作作品計入每位參與者。
+            肯定標章目前有 {recognizedCount} 位：「{RECOGNITION_META.award.label}」是在首獎現金 NT${AWARD_MIN_TOP_PRIZE_TWD.toLocaleString('en-US')} 以上的比賽得獎，「{RECOGNITION_META.audience.label}」是單一社群平台達 {AUDIENCE_MIN.toLocaleString('en-US')} 位追蹤者。每位的依據寫在個人頁，完整準則見<a href={`${routes.about()}#recognition`}>關於圖鑑</a>。
           </p>
         </>
       ) : (
@@ -205,7 +231,7 @@ const collectionSchema = {
 </BaseLayout>
 
 <script>
-  /* ── 圖鑑總表：純前端排序 + 篩選，網址同步 ?sort=&category=&region= ── */
+  /* ── 圖鑑總表：純前端排序 + 篩選，網址同步 ?sort=&category=&region=&recognition= ── */
   type SortKey = 'no' | 'listed' | 'works';
 
   const tbody = document.getElementById('dir-body');
@@ -215,16 +241,26 @@ const collectionSchema = {
   const sortSel = document.getElementById('dir-sort') as HTMLSelectElement | null;
   const categorySel = document.getElementById('dir-category') as HTMLSelectElement | null;
   const regionSel = document.getElementById('dir-region') as HTMLSelectElement | null;
+  const recognitionSel = document.getElementById('dir-recognition') as HTMLSelectElement | null;
   const clearBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('#dir-clear, [data-dir-clear]'));
 
-  if (tbody && sortSel && categorySel && regionSel) {
+  if (tbody && sortSel && categorySel && regionSel && recognitionSel) {
     const rows = Array.from(tbody.querySelectorAll<HTMLTableRowElement>('tr.dir__row'));
     const validOf = (sel: HTMLSelectElement) => new Set(Array.from(sel.options).map((o) => o.value));
     const validSort = validOf(sortSel);
     const validCategory = validOf(categorySel);
     const validRegion = validOf(regionSel);
+    const validRecognition = validOf(recognitionSel);
 
     const has = (csv: string | undefined, v: string) => !!csv && csv.split(',').includes(v);
+
+    /* 肯定標章：any＝任一、both＝兩軌都有，其餘是單一標章 key */
+    const matchRecognition = (csv: string | undefined, want: string) => {
+      if (!want) return true;
+      if (want === 'any') return !!csv;
+      if (want === 'both') return has(csv, 'award') && has(csv, 'audience');
+      return has(csv, want);
+    };
 
     const comparators: Record<SortKey, (a: HTMLTableRowElement, b: HTMLTableRowElement) => number> = {
       no: (a, b) => Number(a.dataset.no) - Number(b.dataset.no),
@@ -234,18 +270,20 @@ const collectionSchema = {
         Number(b.dataset.works) - Number(a.dataset.works) || Number(a.dataset.no) - Number(b.dataset.no),
     };
 
-    type State = { sort: SortKey; category: string; region: string };
+    type State = { sort: SortKey; category: string; region: string; recognition: string };
 
     const readState = (): State => ({
       sort: (validSort.has(sortSel.value) ? sortSel.value : 'no') as SortKey,
       category: validCategory.has(categorySel.value) ? categorySel.value : '',
       region: validRegion.has(regionSel.value) ? regionSel.value : '',
+      recognition: validRecognition.has(recognitionSel.value) ? recognitionSel.value : '',
     });
 
     const writeControls = (s: State) => {
       if (sortSel.value !== s.sort) sortSel.value = s.sort;
       if (categorySel.value !== s.category) categorySel.value = s.category;
       if (regionSel.value !== s.region) regionSel.value = s.region;
+      if (recognitionSel.value !== s.recognition) recognitionSel.value = s.recognition;
     };
 
     const stateFromUrl = (): State => {
@@ -253,10 +291,12 @@ const collectionSchema = {
       const sort = q.get('sort') ?? 'no';
       const category = q.get('category') ?? '';
       const region = q.get('region') ?? '';
+      const recognition = q.get('recognition') ?? '';
       return {
         sort: (validSort.has(sort) ? sort : 'no') as SortKey,
         category: validCategory.has(category) ? category : '',
         region: validRegion.has(region) ? region : '',
+        recognition: validRecognition.has(recognition) ? recognition : '',
       };
     };
 
@@ -269,6 +309,7 @@ const collectionSchema = {
       set('sort', s.sort, 'no');
       set('category', s.category, '');
       set('region', s.region, '');
+      set('recognition', s.recognition, '');
       const next = url.pathname + url.search + url.hash;
       if (next !== window.location.pathname + window.location.search + window.location.hash) {
         history.replaceState(null, '', next);
@@ -282,7 +323,8 @@ const collectionSchema = {
       for (const row of rows) {
         const show =
           (!s.category || has(row.dataset.categories, s.category)) &&
-          (!s.region || row.dataset.region === s.region);
+          (!s.region || row.dataset.region === s.region) &&
+          matchRecognition(row.dataset.recognition, s.recognition);
         row.hidden = !show;
         if (show) visible++;
       }
@@ -294,24 +336,24 @@ const collectionSchema = {
       if (wrap) wrap.hidden = visible === 0;
       if (emptyEl) emptyEl.hidden = visible !== 0;
 
-      const filtering = !!(s.category || s.region);
+      const filtering = !!(s.category || s.region || s.recognition);
       for (const b of clearBtns) b.disabled = !filtering && s.sort === 'no';
 
       syncUrl(s);
     };
 
-    for (const sel of [sortSel, categorySel, regionSel]) {
+    for (const sel of [sortSel, categorySel, regionSel, recognitionSel]) {
       sel.addEventListener('change', () => apply(readState()));
     }
     for (const b of clearBtns) {
       b.addEventListener('click', () => {
-        apply({ sort: 'no', category: '', region: '' });
+        apply({ sort: 'no', category: '', region: '', recognition: '' });
         sortSel.focus();
       });
     }
     window.addEventListener('popstate', () => apply(stateFromUrl()));
 
-    /* 深連結進站：/creators/?category=music-mv&sort=works 直接呈現篩選態 */
+    /* 深連結進站：/creators/?category=music-mv&sort=works、/creators/?recognition=award 直接呈現篩選態 */
     apply(stateFromUrl());
   }
 </script>
@@ -419,8 +461,11 @@ const collectionSchema = {
     color: var(--muted);
     white-space: nowrap;
   }
+  .dir__who :global(.dir__rec) {
+    margin-top: 8px;
+  }
   .dir__tagline {
-    margin-top: 2px;
+    margin-top: 4px;
     font-family: var(--font-serif);
     font-size: var(--fs-sm);
     line-height: 1.6;

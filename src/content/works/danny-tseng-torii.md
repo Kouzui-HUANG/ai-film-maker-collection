@@ -18,9 +18,9 @@ awards:
     result: "第二名（Silver Award）"
     status: "winner"
   - year: 2025
-    title: "Curious Refuge 年度 AI 恐怖片大賽"
-    result: "第四名"
-    status: "winner"
+    title: "Curious Refuge 第三屆 AI 恐怖片大賽"
+    result: "第四名（官方只公布前三名與觀眾獎）"
+    status: "finalist"
 press:
   - outlet: "映CG 媒體 InCG Media"
     title: "網路爆紅美國屁孩遊日恐怖短片《鳥居 TORII》，竟操刀自臺灣 AI 團隊，猛奪史上最狂 AI 電影獎 The Dor Awards 第二名！"

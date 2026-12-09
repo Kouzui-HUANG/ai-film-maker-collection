@@ -22,12 +22,19 @@ awards:
   - year: 2026
     title: "MetaMorph AI Film Award・《SIGNAL》影集"
     result: "官方入選"
+    status: "selection"
   - year: 2026
     title: "MetaMorph AI Film Award・《SIGNAL》同名 MV"
     result: "官方入選"
+    status: "selection"
   - year: 2026
     title: "MetaMorph Award・《LADY》"
     result: "短名單"
+    status: "finalist"
+audience:
+  - platform: "youtube"
+    count: 6180
+    checkedAt: "2026-12-09"
 listedAt: "2026-09-13"
 ---
 

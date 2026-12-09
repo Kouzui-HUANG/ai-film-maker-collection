@@ -23,6 +23,8 @@ awards:
   - year: 2026
     title: "IA en Corto 國際 AI 短片影展（智利）"
     result: "《Guests from the Moon》最佳 AI 動畫"
+    status: "winner"
+    contest: "ia-en-corto-2026"
 listedAt: "2026-11-05"
 ---
 

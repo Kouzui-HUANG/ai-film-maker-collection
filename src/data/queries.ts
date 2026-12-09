@@ -15,6 +15,7 @@ import type { ImageMetadata } from 'astro';
 import { computeTiming, sortUpcoming, sortPast, todayTaipei, type EventTiming } from './events';
 import { getToolWorkCounts } from './tools';
 import { getGenreWorkCounts } from './genres';
+import { getRecognition, type Recognition } from './recognition.mjs';
 
 export type CreatorEntry = CollectionEntry<'creators'>;
 export type WorkEntry = CollectionEntry<'works'>;
@@ -36,6 +37,8 @@ export type CreatorRef = {
   genres: string[];
   categories: string[];
   listedAt: string;
+  /** 肯定標章（獲獎肯定／社群影響力）與各自的依據 */
+  recognition: Recognition;
 };
 
 export type Work = {
@@ -119,6 +122,7 @@ function toRef(e: CreatorEntry): CreatorRef {
     genres: d.genres,
     categories: d.categories,
     listedAt: d.listedAt,
+    recognition: getRecognition(d),
   };
 }
 

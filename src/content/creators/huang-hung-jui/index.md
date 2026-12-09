@@ -22,15 +22,22 @@ awards:
   - year: 2026
     title: "GMI Cloud × Wan × DV ASIA・AI 影視職人創作大賽"
     result: "第二名"
+    status: "winner"
+    contest: "gmi-ai-filmmaker-hackathon-2026"
   - year: 2025
     title: "Bouquet wiz AI MV 專業賽"
     result: "第一名"
+    status: "winner"
+    contest: "bouquet-wiz-ai-mv-2025"
   - year: 2025
     title: "愛奇藝AI短片創作大賽"
     result: "三等獎"
+    status: "winner"
+    contest: "iqiyi-ai-short-film-2025"
   - year: 2025
     title: "Artiver AI Art Awards"
     result: "入選"
+    status: "selection"
 listedAt: "2026-09-13"
 updatedAt: "2026-11-16"
 ---
