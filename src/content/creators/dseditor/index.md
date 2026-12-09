@@ -16,7 +16,12 @@ role: ["AI 影像創作", "工作流設計", "講師", "小說家"]
 sameAs:
   youtube: "https://www.youtube.com/@windowsxd01"
   threads: "https://www.threads.com/@dseditor"
+  facebook: "https://www.facebook.com/dseditorlab"
   website: "https://dslab.tw/"
+audience:
+  - platform: "facebook"
+    count: 270000
+    checkedAt: "2026-12-09"
 listedAt: "2026-09-15"
 updatedAt: "2026-09-15"
 ---
