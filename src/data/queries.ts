@@ -63,7 +63,7 @@ export type Creator = CreatorRef & {
   /** 反查 posts（訪談對象 / 教學提到），依 date 倒序 */
   posts: Post[];
   workCount: number;
-  /** 代表作：最新一部（資料格網「代表作」欄位用） */
+  /** 代表作：frontmatter 的 featuredWork 指定者優先，否則最新一部（資料格網「代表作」欄位用） */
   latestWork: Work | null;
 };
 
@@ -198,7 +198,7 @@ async function build(): Promise<SiteData> {
         works: myWorks,
         posts: myPosts,
         workCount: myWorks.length,
-        latestWork: myWorks[0] ?? null,
+        latestWork: myWorks.find((w) => w.id === e.data.featuredWork) ?? myWorks[0] ?? null,
       };
     })
     .sort((a, b) => a.no - b.no);

@@ -7,7 +7,8 @@
  *   錯誤（exit 1）
  *     creators  資料夾名 ≠ slug、編號重複或跳號（須 1..N 連續）、
  *               tools / genres / categories 不在受控詞彙、肖像檔不存在、listedAt / updatedAt 沒加引號、sameAs 不是 http(s)、
- *               sameAs 用了 schema 沒有的 key（zod 會靜默丟掉，頁面上就少一個連結）、email 不是純信箱位址
+ *               sameAs 用了 schema 沒有的 key（zod 會靜默丟掉，頁面上就少一個連結）、email 不是純信箱位址、
+ *               featuredWork 指不到本人的作品
  *     works     檔名 ≠ slug、creators reference 解析不到、genre / tools 不在受控詞彙、tools 為空、
  *               縮圖不存在、videoUrl 不是 YouTube / Vimeo、releasedAt 沒加引號、awards 格式或狀態不合法、
  *               press 格式不合法或 date 沒加引號、headline 超過一部
@@ -453,6 +454,16 @@ for (const file of listMd(DIR.works)) {
 
 for (const [key, ids] of videoSeen) {
   if (ids.length > 1) warn('works', `同一支影片（${key}）出現在多部作品：${ids.join('、')}`);
+}
+
+/* 代表作：featuredWork 須指向該創作者名下的作品 */
+for (const [id, c] of creators) {
+  const fw = c.data.featuredWork;
+  if (fw === undefined || fw === null) continue;
+  const where = `creators/${id}/index.md`;
+  const w = works.find((x) => x.id === fw);
+  if (!w) err(where, `featuredWork「${fw}」找不到這部作品`);
+  else if (!(Array.isArray(w.data.creators) && w.data.creators.includes(id))) err(where, `featuredWork「${fw}」的 creators 不含 ${id}`);
 }
 
 /* headline：非 draft 恰好一部 */

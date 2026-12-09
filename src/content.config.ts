@@ -58,6 +58,7 @@ const creators = defineCollection({
         })
         .optional(),
       email: z.string().email().optional(),  // 公開聯絡信箱：本人提供或同意公開才填，純位址不加 mailto:
+      featuredWork: z.string().optional(),   // 指定代表作（作品 slug）；省略＝最新一部
       awards: z
         .array(
           z.object({
