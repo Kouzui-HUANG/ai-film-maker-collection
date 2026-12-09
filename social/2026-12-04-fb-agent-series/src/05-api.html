@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.math { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.math > div { border: 1px solid var(--rule-strong); border-radius: 6px; padding: 16px 20px; background: var(--raised); }
+.math > div.key { border-color: var(--accent); background: var(--accent-wash); }
+.math b { display: block; font-size: 21px; margin-top: 4px; }
+.math .eq { font-family: var(--serif); font-weight: 800; font-size: 34px; margin-top: 6px; }
+.math .key .eq { color: var(--accent); }
+.math .eq small { font-family: var(--sans); font-weight: 400; font-size: 18px; color: var(--ink-soft); margin-left: 6px; }
+.danger { list-style: none; display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 12px; }
+.danger li { font-size: 18px; color: var(--ink-soft); background: var(--paper-alt); border: 1px solid var(--rule-soft); border-radius: 6px; padding: 10px 14px; }
+.danger li code { margin-right: 8px; border: 0; padding: 0; background: none; font-size: 20px; font-weight: 700; }
+</style></head><body>
+<header><div class="brand">台灣AI影視創作者圖鑑</div><div class="en">TAIWAN AI FILMMAKERS</div></header>
+<main>
+<div class="eyebrow">第 4 篇・API、CLI、MCP 是什麼</div>
+<h1>點菜單、口令、<br><em>轉接環</em>。</h1>
+<table style="margin-top:34px">
+  <tr><th></th><th>API</th><th>CLI</th><th class="hl">MCP</th></tr>
+  <tr><td>比喻</td><td>點菜單</td><td>口令</td><td class="hl">鏡頭轉接環</td></tr>
+  <tr><td>在哪裡運作</td><td>對方的伺服器</td><td>你的電腦</td><td>本機或遠端</td></tr>
+  <tr><td>典型用途</td><td>雲端生成</td><td>轉檔、批次處理</td><td>接上 app 與服務</td></tr>
+  <tr><td>影像例子</td><td>Seedance API</td><td>ffmpeg、Dreamina</td><td>ComfyUI、Resolve</td></tr>
+  <tr><td>要注意</td><td>金鑰與費用</td><td>刪除與覆寫</td><td>授權範圍</td></tr>
+</table>
+<div class="label" style="margin-top:34px">MCP 解決的是乘法問題</div>
+<div class="math">
+  <div><span class="tag">WITHOUT MCP</span><b>每一對各寫一套連接</b><div class="eq">3 × 4 ＝ 12<small>套，各自維護</small></div></div>
+  <div class="key"><span class="tag key">WITH MCP</span><b>工具、app 各支援一次</b><div class="eq">4 ＋ 3 ＝ 7<small>次，全部互通</small></div></div>
+</div>
+<p class="caption">以 3 個 AI app、4 個工具為例。</p>
+<div class="label" style="margin-top:30px">指令裡看到這些字，先停下來問一句</div>
+<ul class="danger">
+  <li><code>rm</code>刪除</li><li><code>-y</code>不問就覆蓋</li><li><code>sudo</code>管理員權限</li><li><code>curl ... | sh</code>下載並執行</li>
+</ul>
+<p class="caption" style="margin-top:22px">API 金鑰就像<b>公司的信用卡</b>：不要貼進聊天視窗，記得在後台設每月用量上限。</p>
+</main>
+<footer><div class="url">hallucination28.com</div><div class="note"><span class="part">4</span>／5</div></footer>
+</body></html>

@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+h1 { font-size: 84px; line-height: 1.14; margin-top: 28px; }
+.series-tag { margin-top: 46px; display: inline-flex; align-self: flex-start; align-items: stretch; border: 2px solid var(--accent); border-radius: 6px; overflow: hidden; }
+.series-tag .t { background: var(--accent); color: #1b1714; font-family: var(--serif); font-weight: 800; font-size: 38px; line-height: 1; padding: 16px 24px 15px; letter-spacing: 0.02em; }
+.series-tag .n { display: flex; align-items: center; padding: 0 20px; color: var(--accent); font-weight: 700; font-size: 26px; letter-spacing: 0.12em; }
+.win { margin-top: 44px; background: var(--raised); border: 1px solid var(--rule-strong); border-radius: 16px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.35); }
+.bar { display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-bottom: 1px solid var(--rule-soft); background: rgba(0,0,0,0.18); }
+.bar i { width: 14px; height: 14px; border-radius: 50%; background: var(--rule-strong); display: block; }
+.bar span { margin-left: 14px; font-family: var(--mono); font-size: 19px; color: var(--muted); }
+.chat { padding: 34px 32px 36px; display: flex; flex-direction: column; gap: 26px; }
+.you { align-self: flex-end; max-width: 90%; background: var(--accent); color: #1b1714; font-size: 31px; font-weight: 500; line-height: 1.5; padding: 18px 24px; border-radius: 18px 18px 4px 18px; }
+.log { list-style: none; display: grid; gap: 10px; padding-left: 4px; }
+.log li { font-size: 27px; color: var(--ink-soft); display: grid; grid-template-columns: 40px 1fr; line-height: 1.45; }
+.log li::before { content: '✓'; color: var(--accent); font-weight: 700; }
+.log li span b { color: var(--ink); font-weight: 500; }
+.ai { max-width: 100%; align-self: flex-start; background: var(--paper-alt); border: 1px solid var(--rule-soft); font-size: 31px; line-height: 1.5; padding: 18px 24px; border-radius: 18px 18px 18px 4px; }
+.ai em { font-style: normal; color: var(--accent); font-weight: 700; }
+.tagline { margin-top: 48px; font-family: var(--serif); font-weight: 800; font-size: 40px; line-height: 1.4; }
+.tagline em { font-style: normal; color: var(--accent); }
+footer .note { font-size: 22px; }
+</style></head><body>
+<header><div class="brand">台灣AI影視創作者圖鑑</div><div class="en">TAIWAN AI FILMMAKERS</div></header>
+<main>
+<div class="series-tag"><span class="t">給影像創作者的 AI Agent 教學</span><span class="n">全五篇</span></div>
+<h1>聊天 AI 教你怎麼做，<br>agent <em>直接做完</em>。</h1>
+<div class="win">
+  <div class="bar"><i></i><i></i><i></i><span>~/footage</span></div>
+  <div class="chat">
+    <div class="you">幫我把 footage 裡影片的長度、解析度做成表格</div>
+    <ul class="log">
+      <li><span>打開資料夾，找到 <b>40 支影片</b></span></li>
+      <li><span>3 支讀不到：檔名有空白，<b>換個寫法重讀</b></span></li>
+      <li><span>寫出 specs.csv，<b>40 筆，數量對</b></span></li>
+    </ul>
+    <div class="ai">表格做好了。注意：<em>有 2 支是 25 fps</em>，跟其他支不一樣。</div>
+  </div>
+</div>
+<p class="tagline">差別不在誰比較聰明，<br>而在<em>誰動手</em>。</p>
+</main>
+<footer><div class="url">hallucination28.com</div><div class="note">不需要任何程式背景</div></footer>
+</body></html>

@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 44px; }
+.vs > div { padding: 24px 26px 22px; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--raised); }
+.vs > div.key { border-color: var(--accent); background: var(--accent-wash); }
+.vs h3 { font-size: 26px; font-weight: 900; margin-top: 6px; }
+.vs .who { font-size: 18px; color: var(--muted); margin-top: 2px; }
+.vs ol { list-style: none; margin-top: 16px; display: grid; gap: 10px; counter-reset: s; }
+.vs li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; font-size: 20px; line-height: 1.5; color: var(--ink-soft); }
+.vs li::before { content: counter(s, decimal-leading-zero); font-family: var(--serif); font-weight: 800; color: var(--muted); font-size: 18px; padding-top: 2px; }
+.vs .key li::before { color: var(--accent); }
+.vs li b { color: var(--ink); }
+.series { margin-top: 40px; }
+.series ol { list-style: none; border-top: 1px solid var(--rule); }
+.series li { display: grid; grid-template-columns: 56px 1fr auto; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--rule-soft); font-size: 22px; }
+.series li .n { font-family: var(--serif); font-weight: 800; font-size: 26px; color: var(--accent); }
+.series li b { font-weight: 700; }
+.series li span { color: var(--muted); font-size: 18px; }
+</style></head><body>
+<header><div class="brand">台灣AI影視創作者圖鑑</div><div class="en">TAIWAN AI FILMMAKERS</div></header>
+<main>
+<div class="eyebrow">給影像創作者的 AI AGENT 教學</div>
+<h1>聊天 AI 給建議，<br>agent <em>把事做完</em>。</h1>
+<div class="vs">
+  <div><div class="tag">CHAT</div><h3>聊天 AI</h3><div class="who">電話另一頭的顧問</div>
+    <ol><li><span>你問：40 支影片的規格怎麼整理？</span></li><li><span>它回答「你可以這樣做」</span></li><li><span>你一支支查、一格格填</span></li><li><span>出錯了，回去再問</span></li></ol></div>
+  <div class="key"><div class="tag">AGENT</div><h3>AI agent</h3><div class="who">進到工作室的助理</div>
+    <ol><li><span>你交代：把規格做成表</span></li><li><span>它打開資料夾，查完 40 支</span></li><li><span>它檢查結果，不對就修</span></li><li><span>回報：<b>表格在這，兩支是 25 fps</b></span></li></ol></div>
+</div>
+<div class="series">
+  <div class="label">全五篇・不需要程式背景</div>
+  <ol>
+    <li><span class="n">1</span><b>AI Agent 是什麼？模型＋harness</b><span>Claude Code、Codex</span></li>
+    <li><span class="n">2</span><b>本機 agent 與素材管理、剪輯</b><span>改名、規格、選片</span></li>
+    <li><span class="n">3</span><b>Skill：AI 的作業手冊</b><span>提示詞功力存下來</span></li>
+    <li><span class="n">4</span><b>API、CLI、MCP 是什麼</b><span>接上創作工具</span></li>
+    <li><span class="n">5</span><b>用嘴創作 vibe creating</b><span>導演的工作法</span></li>
+  </ol>
+</div>
+</main>
+<footer><div class="url">hallucination28.com</div><div class="note">專欄與教學</div></footer>
+</body></html>
