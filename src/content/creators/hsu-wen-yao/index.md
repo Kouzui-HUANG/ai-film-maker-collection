@@ -16,8 +16,8 @@ role: ["導演", "分鏡", "剪輯"]
 sameAs:
   youtube: "https://www.youtube.com/@JM-qy7gv"
   website: "https://silentschool.studio/"
+featuredWork: "hsu-wen-yao-carrying-youth"
 listedAt: "2026-12-09"
-draft: true
 ---
 
 ## 先做選擇，再寫分鏡
