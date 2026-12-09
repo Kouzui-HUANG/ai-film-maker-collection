@@ -49,6 +49,7 @@ export const TOOLS: ToolDef[] = [
   { slug: 'topmediai', label: 'TopMediai', category: 'video', vendor: 'TopMediai', note: '整合 AI 音樂、圖像、影片與人聲處理的創作平台，適合從歌曲延伸角色、場景與音樂錄影帶的一站式工作流。' },
   { slug: 'jimeng', label: 'Jimeng（即夢 AI）', category: 'video', vendor: '字節跳動', note: '整合圖像、影片與音樂生成的創作平台；台灣創作者常以它補足多模型工作流中的動態、配樂與快速視覺迭代。' },
   { slug: 'ltx-studio', label: 'LTX Studio', category: 'video', vendor: 'Lightricks', note: '面向敘事影像的 AI 製作平台，涵蓋分鏡、鏡頭生成與首尾幀控制，適合以一致構圖串接長時間跨度的短片。' },
+  { slug: 'core-studio', label: 'Core Studio', category: 'video', vendor: 'imCore（想核）', note: '台灣 imCore（想核）推出的一站式 AI 影視製作平台，由兔將創意影業團隊開發，把劇本、分鏡、生成到剪輯調色集中在同一個介面完成。' },
   { slug: 'higgsfield', label: 'Higgsfield', category: 'video', vendor: 'Higgsfield AI', note: '整合多家圖像與影片模型的生成平台，以電影運鏡預設與 Cinema Studio 的機身、鏡頭選項見長，適合把攝影語言直接帶進生成流程。' },
   { slug: 'oiioii', label: 'OiiOii', category: 'video', vendor: 'OiiOii', note: 'AI 動畫代理（agent）平台，由多個分工的代理協作完成劇本、角色、場景、動畫到音效；也能把一首歌直接做成 MV，AI 音樂頻道常拿它產劇情短片與音樂錄影帶。' },
 
