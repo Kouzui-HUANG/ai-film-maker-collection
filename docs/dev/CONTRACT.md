@@ -64,7 +64,7 @@
 - 報頭：首頁用大報頭（nameplate + 主選單），內頁用單行小欄頭（`.runhead`：站名左、主選單右，下方一條細罫線），由 BaseLayout 依網址自動切換，頁面不用處理
 - 頁首：`.page-head` > `.rule-double` + `.page-title`(h1，`--text-display-s`) + `.page-lead` + `.page-meta`；`.page-eyebrow` 只在標題前真有一項事實時才用（例：工具頁的工具分類），不放「英文・中文」頁名
 - 罫線：`.rule-double`、`.rule-hair`、`.rule-soft`、`.rule-dash`
-- 區塊欄名：`.section-head` > `<h2 class="section-eyebrow">`（`--text-section`，1440 寬約 43px；段落之間用 `--section-gap-s` / `--section-gap`；只寫中文，如 `最新作品`；class 名沿用舊稱，樣式已是明朝標題；**一律用 h2**，讓卡片內的 h3 不跳級）+ `.section-all`（`看全部作品`）
+- 區塊欄名：`.section-head` > `<h2 class="section-eyebrow">`（`--text-section`，1440 寬約 43px；段落之間用 `--section-gap-s` / `--section-gap`；只寫中文，如 `最新收錄作品`；class 名沿用舊稱，樣式已是明朝標題；**一律用 h2**，讓卡片內的 h3 不跳級）+ `.section-all`（`看全部作品`）
 - 麵包屑：`<nav class="crumbs" aria-label="麵包屑"><a href=..>首頁</a><span aria-hidden="true">／</span>…<span aria-current="page">…</span></nav>`
 - 圖鑑語彙：`.chop`（`<span class="chop">收錄 <span class="chop__no">No.007</span></span>`）、`.no`（等寬編號）、`.listed-chip` / `.date-chip`、`.tag`、`.byline`
 - chips：`<ul class="chips"><li><a class="chip" href=..>Runway</a></li><li><span class="chip chip--plain">Pika</span></li></ul>`；`.chip--accent`
@@ -108,7 +108,7 @@ d.creatorById / d.workById / d.postByUrlSlug / d.eventById
 ```astro
 <CreatorCard creator={Creator | CreatorRef} variant="row" | "tile" workCount?={number} />
   row : 肖像 56px 左、右邊 .no + 名字(+nameEn) + tagline + 工具 chips（最多 4 個，其餘 +N）
-  tile: 肖像 4:5 上、下方 .no / 名字 / tagline（首頁「最新收錄」5 格用）
+  tile: 肖像 4:5 上、下方 .no / 名字 / tagline（首頁最新收錄創作者／獲獎／KOL 三區 5 格用）
   肖像一律 .frame--portrait；整張卡是一個 <a href={routes.creator(slug)}>
 
 <WorkCard work={Work} showCreators?={boolean=true} loading?="lazy"|"eager" />

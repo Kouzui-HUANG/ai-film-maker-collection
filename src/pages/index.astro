@@ -2,15 +2,22 @@
 /**
  * / — 首頁（設計文件 §6-1）
  *
- *   HEADLINE・頭版頭條  → d.headline：作品劇照（全彩 16:9）+ 標題 + 摘要 + 共同創作者 + 工具 chips
- *   NEW・最新收錄        → creatorsByListedAt 前 5 位（CreatorCard tile）
- *   WORKS・最新作品      → d.works 前 6 部（WorkCard 3 欄）
- *   READ・專欄與教學     → d.posts 前 5 篇（PostCard row）
+ *   HEADLINE・頭版頭條      → d.headline：作品劇照（全彩 16:9）+ 標題 + 摘要 + 共同創作者 + 工具 chips
+ *   WORKS・最新收錄作品     → d.works 前 6 部（WorkCard 3 欄）
+ *   NEW・最新收錄創作者     → creatorsByListedAt 前 5 位（CreatorCard tile）
+ *   AWARD・獲獎創作者       → 有「獲獎肯定」者隨機 5 位（tile）
+ *   KOL・KOL創作者          → 有「社群影響力」者隨機 5 位（tile）
+ *   READ・專欄與教學        → d.posts 前 5 篇（PostCard row）
  *   EVENTS・近期活動     → d.upcomingEvents 最多 3 筆（EventCard compact）；為空整區不渲染（過期自動消失）
  *   ABOUT・關於圖鑑      → 兩三句定位 + 收錄準則 / 推薦創作者
  *
+ * 三個創作者區塊不重複：最新 > 獲獎 > KOL。獲獎、KOL 兩區的「隨機」在瀏覽器端做（本站是靜態檔，
+ * build 時抽的話每次部署才換一次）：HTML 先把整個候選池都輸出、超過 5 位的先 hidden，
+ * 頁面讀到兩區下方的 inline script 時，先替獲獎區洗牌抽 5 位，KOL 區再從沒出現過的人裡抽。
+ * 沒有 JS 時看到的是 build 時的預設：依收錄日新到舊取前 5 位，同樣去重。
+ *
  * BaseLayout 不傳 title：<title> 落成「站名｜tagline」。Organization / WebSite 由 BaseLayout 輸出，
- * 這裡只加一份「最新收錄」的 ItemList of Person。
+ * 這裡只加一份「最新收錄創作者」的 ItemList of Person。
  */
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -28,7 +35,16 @@ import { fmtDate } from '../data/events';
 const d = await getSiteData();
 
 const headline = d.headline;
-const newest = creatorsByListedAt(d).slice(0, 5);
+const byListedAt = creatorsByListedAt(d);
+const newest = byListedAt.slice(0, 5);
+
+/* 獲獎／KOL 候選池：先扣掉最新收錄的 5 位；兩區之間的去重交給前端（見檔頭） */
+const PICK = 5;
+const newestSlugs = new Set(newest.map((c) => c.slug));
+const awardPool = byListedAt.filter((c) => c.recognition.keys.includes('award') && !newestSlugs.has(c.slug));
+const awardDefault = new Set(awardPool.slice(0, PICK).map((c) => c.slug));
+const kolPool = byListedAt.filter((c) => c.recognition.keys.includes('audience') && !newestSlugs.has(c.slug));
+const kolDefault = new Set(kolPool.filter((c) => !awardDefault.has(c.slug)).slice(0, PICK).map((c) => c.slug));
 const latestWorks = d.works.slice(0, 6);
 const latestPosts = d.posts.slice(0, 5);
 const upcoming = d.upcomingEvents.slice(0, 3);
@@ -133,11 +149,25 @@ const newListedSchema =
       )}
     </section>
 
-    <!-- ── NEW・最新收錄 ────────────────────────────────── -->
+    <!-- ── WORKS・最新收錄作品 ──────────────────────────── -->
+    {latestWorks.length > 0 && (
+      <section class="home-block" aria-labelledby="works-label">
+        <header class="section-head">
+          <h2 id="works-label" class="section-eyebrow">最新收錄作品</h2>
+          <a href={routes.works()} class="section-all">看全部作品</a>
+        </header>
+        <div class="rule-hair"></div>
+        <div class="works-grid">
+          {latestWorks.map((w) => <WorkCard work={w} />)}
+        </div>
+      </section>
+    )}
+
+    <!-- ── NEW・最新收錄創作者 ──────────────────────────── -->
     {newest.length > 0 && (
       <section class="home-block" aria-labelledby="new-label">
         <header class="section-head">
-          <h2 id="new-label" class="section-eyebrow">最新收錄</h2>
+          <h2 id="new-label" class="section-eyebrow">最新收錄創作者</h2>
           <a href={routes.creators()} class="section-all">看圖鑑總表</a>
         </header>
         <div class="rule-hair"></div>
@@ -147,19 +177,68 @@ const newListedSchema =
       </section>
     )}
 
-    <!-- ── WORKS・最新作品 ──────────────────────────────── -->
-    {latestWorks.length > 0 && (
-      <section class="home-block" aria-labelledby="works-label">
+    <!-- ── AWARD・獲獎創作者（隨機 5 位，見檔頭） ─────────── -->
+    {awardPool.length > 0 && (
+      <section class="home-block" aria-labelledby="award-label" hidden={awardDefault.size === 0}>
         <header class="section-head">
-          <h2 id="works-label" class="section-eyebrow">最新作品</h2>
-          <a href={routes.works()} class="section-all">看全部作品</a>
+          <h2 id="award-label" class="section-eyebrow">獲獎創作者</h2>
+          <a href={`${routes.creators()}?recognition=award`} class="section-all">看全部獲獎創作者</a>
         </header>
         <div class="rule-hair"></div>
-        <div class="works-grid">
-          {latestWorks.map((w) => <WorkCard work={w} />)}
+        <div class="new-grid" data-pick={PICK}>
+          {awardPool.map((c) => (
+            <div data-slug={c.slug} hidden={!awardDefault.has(c.slug)}>
+              <CreatorCard creator={c} variant="tile" />
+            </div>
+          ))}
         </div>
       </section>
     )}
+
+    <!-- ── KOL・KOL創作者（隨機 5 位，扣掉獲獎區已出現的人） ── -->
+    {kolPool.length > 0 && (
+      <section class="home-block" aria-labelledby="kol-label" hidden={kolDefault.size === 0}>
+        <header class="section-head">
+          <h2 id="kol-label" class="section-eyebrow">KOL創作者</h2>
+          <a href={`${routes.creators()}?recognition=audience`} class="section-all">看全部KOL創作者</a>
+        </header>
+        <div class="rule-hair"></div>
+        <div class="new-grid" data-pick={PICK}>
+          {kolPool.map((c) => (
+            <div data-slug={c.slug} hidden={!kolDefault.has(c.slug)}>
+              <CreatorCard creator={c} variant="tile" />
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {/* 緊接在兩區之後同步執行，第一次繪製前就換好人，不會閃 */}
+    <script is:inline>
+      (function () {
+        var taken = {};
+        document.querySelectorAll('.home [data-pick]').forEach(function (grid) {
+          var items = Array.prototype.slice.call(grid.children);
+          for (var i = items.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = items[i]; items[i] = items[j]; items[j] = t;
+          }
+          var limit = Number(grid.getAttribute('data-pick')) || 5;
+          var shown = 0;
+          items.forEach(function (el) {
+            var slug = el.getAttribute('data-slug');
+            var ok = shown < limit && !taken[slug];
+            el.hidden = !ok;
+            if (ok) {
+              taken[slug] = true;
+              shown++;
+              grid.appendChild(el);
+            }
+          });
+          grid.closest('section').hidden = shown === 0;
+        });
+      })();
+    </script>
 
     <!-- ── READ・專欄與教學 ─────────────────────────────── -->
     {latestPosts.length > 0 && (
@@ -341,15 +420,19 @@ const newListedSchema =
     border-color: var(--accent-lift);
   }
 
-  /* ── New・最新收錄：5 格 tile ─────────────────────── */
+  /* ── 創作者三區（最新收錄／獲獎／KOL）：5 格 tile ──── */
   .new-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 28px 24px;
     margin-top: 24px;
   }
+  /* 獲獎／KOL 區的卡片多包一層 div（給 data-slug 與 hidden 用） */
+  .new-grid > div {
+    min-width: 0;
+  }
 
-  /* ── Works・最新作品：3 欄 ────────────────────────── */
+  /* ── Works・最新收錄作品：3 欄 ────────────────────── */
   .works-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

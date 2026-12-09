@@ -25,7 +25,7 @@ const breadcrumbs = [{ name: 'Sitemap', item: pageUrl }];
 
 /* 01 主要頁面 */
 const mainPages = [
-  { label: '首頁', labelEn: 'HOME', href: routes.home(), note: '本期焦點創作者、最新收錄、最新作品、近期活動' },
+  { label: '首頁', labelEn: 'HOME', href: routes.home(), note: '頭版頭條作品、最新收錄作品與創作者、獲獎與 KOL 創作者、近期活動' },
   ...PRIMARY_NAV.map((n) => ({ label: n.label, labelEn: n.labelEn, href: href(n.href), note: n.note ?? '' })),
   { label: '關於圖鑑・收錄準則', labelEn: 'ABOUT', href: routes.about(), note: '定位、收錄準則、資料整理方式、授權與退出機制' },
   { label: '聯絡／推薦收錄', labelEn: 'CONTACT', href: routes.contact(), note: '推薦收錄、更正與下架的來信方式' },

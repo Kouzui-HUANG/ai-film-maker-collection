@@ -245,7 +245,7 @@ export function getSiteData(): Promise<SiteData> {
 
 /* ── 便利查詢（都是純函式，吃 SiteData） ─────────────────────── */
 
-/** 依收錄日倒序的創作者（首頁「最新收錄」） */
+/** 依收錄日倒序的創作者（首頁「最新收錄創作者」） */
 export function creatorsByListedAt(d: SiteData): Creator[] {
   return [...d.creators].sort((a, b) => b.listedAt.localeCompare(a.listedAt) || b.no - a.no);
 }
