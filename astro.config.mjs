@@ -293,11 +293,21 @@ function rehypeFigures() {
   };
 }
 
+// ── 轉址：站外被截斷或打錯的網址 → 正確頁面 ─────────────────────────────
+// GitHub Pages 不能設伺服器端 301，Astro 會在舊路徑產出 0 秒 meta refresh 頁
+// （帶 noindex 與 canonical，Google 視同永久轉址；noindex 也讓它不進 sitemap）。
+// 只收 Search Console「找不到網頁 (404)」裡真的出現過的網址，鍵值不帶結尾斜線。
+const REDIRECTS = {
+  // 2026-12-10 GSC 回報：站內與 FB 文案都是完整網址，截斷版來自站外轉貼
+  '/post/ai-agent-101-what-': '/post/ai-agent-101-what-is-an-agent/',
+};
+
 // https://astro.build/config
 export default defineConfig({
   site: SITE_ORIGIN,
   base: BASE_PATH,
   output: 'static',
+  redirects: REDIRECTS,
   build: {
     inlineStylesheets: 'auto',
   },
