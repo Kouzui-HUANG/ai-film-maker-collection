@@ -11,7 +11,15 @@ coverAlt: "深褐底封面：左側是同一位短髮 AI 女演員的四張灰�
 readMin: 3
 ---
 
-> 本文整理自我在 YouTube 發布的 Shorts〈[為什麼你的 AI 影片看起來總有一股「塑膠感」？](https://www.youtube.com/shorts/ezeqSX9COB8)〉（2026 年 7 月 7 日，58 秒）。影片裡由同一位 AI 演員示範每一種表情，建議搭配原片一起看。
+> 本文整理自我在 YouTube 發布的 Shorts〈[為什麼你的 AI 影片看起來總有一股「塑膠感」？](https://www.youtube.com/shorts/ezeqSX9COB8)〉（2026 年 7 月 7 日，58 秒）。影片裡由同一位 AI 演員示範每一種表情，原片就放在下面，建議搭配著看。
+
+<figure class="yt-short" data-yt="ezeqSX9COB8" data-title="為什麼你的 AI 影片看起來總有一股「塑膠感」？">
+<div class="yt-short__screen">
+<img src="/media/posts/ai-actor-subtle-expressions/poster.jpg" alt="影片畫面：白底前一位黑色短髮、穿米白無袖洋裝的 AI 女演員，頭微微側轉，眼睛斜看向畫面右側" width="608" height="1080" loading="lazy" decoding="async">
+<button type="button" class="yt-short__play" aria-label="播放 為什麼你的 AI 影片看起來總有一股「塑膠感」？"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
+</div>
+<figcaption>YouTube Shorts，58 秒。點擊播放後才會載入 YouTube 播放器。<a href="https://www.youtube.com/shorts/ezeqSX9COB8" target="_blank" rel="noopener noreferrer">在 YouTube 觀看</a></figcaption>
+</figure>
 
 ## 塑膠感從哪裡來
 
@@ -50,5 +58,3 @@ AI 預設的情緒表達總是太滿：開心就咧嘴大笑，生氣就瞪大�
 | 善用眼白 | 眼神的流轉才是靈魂 |
 
 三個方法其實指向同一件事：把情緒從滿格往回收，幫 AI 演員留白。學會這三點，你的 AI 影片會很不一樣。下次寫 Prompt 的時候試試看。
-
-原片：[為什麼你的 AI 影片看起來總有一股「塑膠感」？](https://www.youtube.com/shorts/ezeqSX9COB8)（YouTube Shorts，58 秒）

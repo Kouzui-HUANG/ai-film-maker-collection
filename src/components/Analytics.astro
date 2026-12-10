@@ -10,7 +10,8 @@
  *   - scroll_depth ：25 / 50 / 75 / 100% 各觸發一次（短頁面自動略過）
  *   - cta_click    ：任何帶 data-ga-cta="<名稱>" 屬性的元素點擊
  *                    可加 data-ga-location="<位置>" 補充上下文
- *   - video_play   ：VideoFacade 點擊播放（由元件自行 gtag）
+ *   - video_play   ：VideoFacade 點擊播放（由元件自行 gtag，帶 work_slug）；
+ *                    文章內嵌 Shorts（.yt-short）點擊播放（文章頁 script 發送，帶 post_slug）
  */
 import { SITE } from '../data/site';
 

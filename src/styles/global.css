@@ -996,6 +996,73 @@ a:hover .frame--post img {
   background: #000;
 }
 
+/* 文章內嵌 YouTube Shorts（直式 9:16）：和作品頁 VideoFacade 一樣先放本站縮圖，
+   點擊才由文章頁的 script 注入 youtube-nocookie 播放器。
+   寫法：<figure class="yt-short" data-yt="<11 碼 id>" data-title="片名"> 內含 .yt-short__screen（img＋button.yt-short__play）與 figcaption */
+.prose .yt-short {
+  width: min(100%, 360px);
+  margin: 8px auto 32px;
+}
+
+.prose .yt-short__screen {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  border: 1px solid var(--rule);
+  background: var(--paper-alt);
+  overflow: hidden;
+}
+
+.prose .yt-short__screen img,
+.prose .yt-short__screen iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+}
+
+.prose .yt-short__screen img {
+  object-fit: cover;
+  filter: var(--filter-work);
+}
+
+.prose .yt-short__play {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: auto;
+  padding: 0 0 0 4px;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out);
+}
+
+.prose .yt-short__play:hover {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.prose .yt-short__play:active {
+  color: var(--accent-text);
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+}
+
+.prose .yt-short__play svg {
+  width: 26px;
+  height: 26px;
+}
+
 .prose figcaption {
   font-family: var(--font-sans);
   font-size: var(--fs-xs);

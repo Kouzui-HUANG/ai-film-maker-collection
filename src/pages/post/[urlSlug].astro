@@ -405,6 +405,40 @@ const pad3 = (n: number) => String(n).padStart(3, '0');
   </div>
 </BaseLayout>
 
+<script>
+  // 內文的 YouTube Shorts（.yt-short，樣式在 global.css）：點擊才注入 youtube-nocookie 播放器，
+  // 和作品頁 VideoFacade 一樣不預先載入平台程式碼；發 GA4 video_play { post_slug, provider }
+  document.querySelectorAll<HTMLElement>('.prose .yt-short[data-yt]').forEach((fig) => {
+    const id = fig.dataset.yt ?? '';
+    const screen = fig.querySelector<HTMLElement>('.yt-short__screen');
+    const btn = fig.querySelector<HTMLButtonElement>('.yt-short__play');
+    if (!/^[\w-]{11}$/.test(id) || !screen || !btn) return;
+
+    btn.addEventListener(
+      'click',
+      () => {
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;
+        iframe.title = fig.dataset.title ?? 'YouTube 影片';
+        iframe.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';
+        iframe.allowFullscreen = true;
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+
+        screen.replaceChildren(iframe);
+        // 被點擊的按鈕已移除，把焦點交給播放器（WCAG 2.4.3）
+        iframe.tabIndex = -1;
+        iframe.focus();
+
+        (window as any).gtag?.('event', 'video_play', {
+          post_slug: location.pathname.split('/').filter(Boolean).pop() ?? '',
+          provider: 'youtube',
+        });
+      },
+      { once: true },
+    );
+  });
+</script>
+
 <style>
   .article {
     min-width: 0;
