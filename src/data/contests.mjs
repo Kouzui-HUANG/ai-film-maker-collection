@@ -105,6 +105,16 @@ export const CONTESTS = [
     source: 'https://www.focofuture.com/2026-ai-taiwan-creation-competition',
     checkedAt: '2026-12-09',
   },
+  {
+    id: 'foco-future-ai-taiwan-2026-drama',
+    name: '2026 就「AI」台灣 AI 創作大賽・AI 短劇組',
+    year: 2026,
+    organizer: '孵科未來',
+    topPrize: { amount: 30_000, currency: 'TWD', twd: 30_000 },
+    note: '短劇組第一名 NT$30,000、第二名 20,000、第三名 10,000、佳作 5,000（3 名）；簡章與 10/24 得獎公告一致',
+    source: 'https://www.focofuture.com/2026-ai-taiwan-creation-competition',
+    checkedAt: '2026-12-10',
+  },
 
   {
     id: 'the-dor-awards-2025',
