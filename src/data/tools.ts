@@ -86,6 +86,7 @@ export const TOOLS: ToolDef[] = [
   { slug: 'codex', label: 'Codex', category: 'other', vendor: 'OpenAI', note: 'OpenAI 的 AI 代理工具，本業是寫程式；也有創作者拿它起草劇本、整理人物與場景設定，當成前期企劃的協作者。' },
   { slug: 'claude', label: 'Claude', category: 'other', vendor: 'Anthropic', note: 'Anthropic 的對話式 AI 助理；在影像工作流裡多半不直接產生畫面，而是協助發想故事、整理分鏡與撰寫生成提示詞。' },
   { slug: 'chatgpt', label: 'ChatGPT', category: 'other', vendor: 'OpenAI', note: 'OpenAI 的對話式 AI 助理，內建 GPT Image 圖像生成；創作者常拿它寫歌詞與劇本、整理角色與分鏡、撰寫影片模型的提示詞，也有人直接在對話裡產出角色與場景參考圖。' },
+  { slug: 'manus', label: 'Manus', category: 'other', vendor: 'Manus', note: '通用型的 AI 代理（agent）平台：交給它一項任務，它會自己拆解步驟、串接圖像、影片與語音生成，把素材組成完整的影片；也有小說作者直接拿它把自己的作品做成有對白、字幕的整集短劇與 MV。2025 年 12 月宣布被 Meta 收購。' },
 ];
 
 export const TOOL_BY_SLUG: Record<string, ToolDef> = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
