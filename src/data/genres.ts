@@ -17,6 +17,7 @@ export const MIN_GENRE_WORKS = 3;
 
 export const GENRES: GenreDef[] = [
   { slug: 'short-film', label: '短片', labelEn: 'SHORT FILM', note: '有完整敘事的 AI 短片，從一分鐘的極短篇到二十分鐘的中篇都收在這裡。' },
+  { slug: 'long-form', label: '中長片', labelEn: 'LONG FORM', note: '片長超過二十分鐘的 AI 劇情作品：從二、三十分鐘的中片、單集二十分鐘以上的連續劇，到一小時以上的長片都收在這裡。' },
   { slug: 'commercial', label: '廣告', labelEn: 'COMMERCIAL', note: '品牌委製或概念提案的 AI 廣告影片，含產品形象片與社群版本。' },
   { slug: 'music-video', label: 'MV', labelEn: 'MUSIC VIDEO', note: '以 AI 生成畫面製作的音樂錄影帶，包含 AI 生成音樂與真人音樂的作品。' },
   { slug: 'documentary', label: '紀錄片', labelEn: 'DOCUMENTARY', note: '以 AI 重建歷史場景或輔助敘事的紀錄片與紀錄式短片。' },

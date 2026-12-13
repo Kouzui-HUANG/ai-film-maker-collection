@@ -9,7 +9,7 @@ seoTitle: "小非｜《手術刀戀上針灸針》十集 AI 醫療愛情喜劇�
 portrait: "./portrait.jpg"
 portraitAlt: "小非的頻道頭像：圓形插畫裡，一位長捲髮、穿米白毛衣的女子托腮微笑，手拿鋼筆；左下角疊著五本書，書背寫著「中西醫師」「AI電影」「故事人生」「旅遊・生活」「投資理財」，右邊寫著「故事創作者 小非」與「創作×生活×成長」，桌上的筆記本寫著「好的故事值得被看見」"
 tools: ["manus", "suno"]
-genres: ["short-film", "music-video"]
+genres: ["long-form", "music-video"]
 categories: ["serial-short-drama", "film", "music-mv"]
 featuredWork: "hsiao-fei-shoushudao"
 role: ["原著", "編導", "剪輯"]

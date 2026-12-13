@@ -4,7 +4,7 @@ slug: "hsiao-fei-shoushudao"
 creators: ["hsiao-fei"]
 year: 2026
 releasedAt: "2026-10-28"
-genre: "short-film"
+genre: "long-form"
 tools: ["manus"]
 durationSec: 1708
 videoUrl: "https://www.youtube.com/watch?v=I0Mc_k0c5C4"

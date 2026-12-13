@@ -4,7 +4,7 @@ slug: "hsiao-fei-tuying"
 creators: ["hsiao-fei"]
 year: 2026
 releasedAt: "2026-12-07"
-genre: "short-film"
+genre: "long-form"
 tools: ["manus"]
 durationSec: 5042
 videoUrl: "https://www.youtube.com/watch?v=PVzsUV7LejY"
