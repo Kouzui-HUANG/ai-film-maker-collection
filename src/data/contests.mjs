@@ -167,6 +167,17 @@ export const CONTESTS = [
     checkedAt: '2026-12-09',
   },
 
+  {
+    id: 'artiver-ai-art-awards-2025',
+    name: 'Artiver AI Art Awards（首屆）・Static Art 數位設計類',
+    year: 2025,
+    organizer: 'Artiver（紐約）',
+    topPrize: { amount: 500, currency: 'USD', twd: 15_500 },
+    note: '各類別 Winner 各 US$500（數位設計類即此級）；Static Art 與 Motion Art 兩部門另設 Master（Grand Prize）各 US$2,000。時代廣場看板輪播與獎座不計入。台幣以 2025 年美元兌台幣約 31 元概算',
+    source: 'https://web.archive.org/web/20250219043843/https://www.artiver.ai/awards',
+    checkedAt: '2026-12-15',
+  },
+
   /* ── 已查核、首獎沒有現金（不列入獲獎肯定） ── */
   {
     id: 'bouquet-wiz-ai-mv-2025',
