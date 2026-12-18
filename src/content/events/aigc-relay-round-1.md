@@ -76,6 +76,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/3798035057016940/" data-title="《SPACE JUNK》EP01（小G瑋）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep01.jpg" alt="影片畫面：左邊是戴透明圓頭盔、穿橘白太空衣的太空人，手邊飄著一個罐子；右上方的星空裡有一圈發光的黑洞" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP01</span>
 <span class="fb-embed__meta">小G瑋・1:06</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP01（小G瑋）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
@@ -90,6 +91,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/3013403902352955/" data-title="《SPACE JUNK》EP02（杜宥萱）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep02.jpg" alt="影片畫面：圓形的老舊太空艙，一台圓筒狀的罐子機器人站在操作台前，台上擺著幾台舊式小螢幕，窗外是星空" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP02</span>
 <span class="fb-embed__meta">杜宥萱・1:00</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP02（杜宥萱）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
@@ -104,6 +106,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/1182495710780616/" data-title="《SPACE JUNK》EP03（EC）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep03.jpg" alt="影片畫面：穿灰色上衣的男孩抱著戴頭盔的狐狸玩偶，轉頭看向一扇圓形金屬艙門，身後牆上貼著 SPACE PATROL 海報" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP03</span>
 <span class="fb-embed__meta">EC（Reve AI Visuals）・1:19</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP03（EC）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
@@ -118,6 +121,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/2218924198838119/" data-title="《SPACE JUNK》EP04（愛波哥）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep04.jpg" alt="影片畫面：披著斗篷的太空狐狸拿著槍飛過地球上空，四周飄著輪胎、牛奶盒、零食袋和罐子，後方是一艘太空船" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP04</span>
 <span class="fb-embed__meta">愛波哥・1:12</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP04（愛波哥）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
@@ -132,6 +136,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/2688153691699109/" data-title="《SPACE JUNK》EP05（許天祥）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep05.jpg" alt="影片畫面：太空人站在門邊，望向一間明亮的房間，房裡有一扇看得到紅色星球的圓窗，牆上掛著狐狸的畫" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP05</span>
 <span class="fb-embed__meta">許天祥・1:09</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP05（許天祥）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
@@ -146,6 +151,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/1068077042968998/" data-title="《SPACE JUNK》EP06（洪爾佑）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep06.jpg" alt="影片畫面：漆黑的太空裡，左邊是一個發著白光的蟲洞，右邊遠處飄著兩個小小的人影" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP06</span>
 <span class="fb-embed__meta">洪爾佑・1:09</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP06（洪爾佑）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
@@ -160,6 +166,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/1910518703703421/" data-title="《SPACE JUNK》EP07（氷馬子豪）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep07.jpg" alt="影片畫面：一大群穿橘白太空衣的太空人飄在黑暗中，有的直立、有的橫躺" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP07</span>
 <span class="fb-embed__meta">氷馬子豪・1:08</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP07（氷馬子豪）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
@@ -174,6 +181,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/2119682428748709/" data-title="《SPACE JUNK》EP08（Evelyn Lin）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep08.jpg" alt="影片畫面：一圈發光的圓形門裡，男孩抱著戴頭盔的狐狸玩偶；右邊前景是一個大人模糊的背影，正看著他" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP08</span>
 <span class="fb-embed__meta">Evelyn Lin・1:05</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP08（Evelyn Lin）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
@@ -188,6 +196,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/1189605713543456/" data-title="《SPACE JUNK》EP09（Hakuna Matata）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep09.jpg" alt="影片畫面：穿太空衣的狐狸站在生鏽的艙門口，舉起光線槍指向左邊，牆上亮著一盞燈" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP09</span>
 <span class="fb-embed__meta">Hakuna Matata・1:06</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP09（Hakuna Matata）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
@@ -202,6 +211,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 
 <figure class="fb-embed" data-fb="https://www.facebook.com/reel/1945187603521015/" data-title="《SPACE JUNK》EP10（林仲彥）">
 <div class="fb-embed__screen">
+<img class="fb-embed__poster" src="/media/events/aigc-relay-round-1/ep10.jpg" alt="影片畫面：太空狐狸和太空人並肩飄在藍色漩渦裡，四周是碎玻璃般的碎片和更多小小的太空人" width="1280" height="720" loading="lazy" decoding="async">
 <span class="fb-embed__ep">EP10</span>
 <span class="fb-embed__meta">林仲彥・2:21</span>
 <button type="button" class="fb-embed__play" aria-label="載入《SPACE JUNK》EP10（林仲彥）的 Facebook 播放器"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>

@@ -1067,12 +1067,13 @@ a:hover .frame--post img {
   height: 26px;
 }
 
-/* 內嵌 Facebook 影片（橫式 16:9）：先放本站的文字封面（集數＋創作者）與播放鈕，
-   點擊才由頁面 script（src/scripts/fb-embed.ts，目前活動頁有載入）注入 Facebook 嵌入播放器；
+/* 內嵌 Facebook 影片（橫式 16:9）：先放本站的影片截圖（轉淡轉暗墊底）、集數、創作者與播放鈕，
+   點擊畫面任一處才由頁面 script（src/scripts/fb-embed.ts，目前活動頁有載入）注入 Facebook 嵌入播放器；
    Facebook 的播放器不接受自動播放，載入後讀者要再按一次它的播放鍵，所以按鈕下方有 .fb-embed__hint 提示。
    class 不用 fb-video：那是 Facebook SDK（XFBML）會自動解析的名稱。
    寫法：<figure class="fb-embed" data-fb="https://www.facebook.com/…" data-title="片名">
-   內含 .fb-embed__screen（span.fb-embed__ep、span.fb-embed__meta、button.fb-embed__play、span.fb-embed__hint）與 figcaption */
+   內含 .fb-embed__screen（img.fb-embed__poster、span.fb-embed__ep、span.fb-embed__meta、button.fb-embed__play、span.fb-embed__hint）與 figcaption；
+   截圖 1280×720，放 public/media/events/<活動 slug>/；沒有截圖時省略 img，畫面就只有文字封面 */
 .prose .fb-embed {
   margin: 8px 0 32px;
 }
@@ -1085,6 +1086,7 @@ a:hover .frame--post img {
     radial-gradient(ellipse 55% 75% at 80% 25%, var(--accent-wash), transparent 70%),
     var(--paper-alt);
   overflow: hidden;
+  cursor: pointer;
 }
 
 .prose .fb-embed__screen iframe {
@@ -1094,6 +1096,41 @@ a:hover .frame--post img {
   height: 100%;
   margin: 0;
   border: 0;
+}
+
+/* 截圖半透明疊在暗底上（轉淡轉暗），上下兩端再用遮罩淡出，集數與片長才讀得清楚；
+   滑過畫面或用鍵盤聚焦播放鈕時調亮，提示整個畫面都能點 */
+.prose .fb-embed__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  object-fit: cover;
+  opacity: 0.55;
+  filter: saturate(0.8);
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.5), #000 32%, #000 64%, rgb(0 0 0 / 0.4));
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.5), #000 32%, #000 64%, rgb(0 0 0 / 0.4));
+  transition: opacity var(--dur-short) var(--ease-out), filter var(--dur-short) var(--ease-out);
+}
+
+.prose .fb-embed__screen:hover .fb-embed__poster,
+.prose .fb-embed__screen:focus-within .fb-embed__poster {
+  opacity: 0.78;
+  filter: none;
+}
+
+/* 整個畫面都能點，所以滑過畫面時播放鈕就換成 hover 樣式 */
+.prose .fb-embed__screen:hover .fb-embed__play {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.prose .fb-embed__screen:active .fb-embed__play {
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
 }
 
 .prose .fb-embed__ep,
@@ -1122,14 +1159,26 @@ a:hover .frame--post img {
 .prose .fb-embed__hint {
   position: absolute;
   top: calc(50% + 44px);
-  right: 0;
-  left: 0;
+  left: 50%;
+  padding: 2px 10px;
   font-family: var(--font-sans);
   font-size: var(--fs-xs);
   letter-spacing: 0.02em;
-  text-align: center;
-  color: var(--muted);
+  white-space: nowrap;
+  color: var(--ink-soft);
+  background: oklch(17.1% 0.007 56 / 0.8);   /* paper-alt 八成：壓在截圖上也讀得清楚 */
+  transform: translateX(-50%);
   pointer-events: none;
+}
+
+/* 手機：畫面矮，按鈕下方的提示會撞到左下角的創作者與片長，改放右上角，和集數同一列 */
+@media (max-width: 640px) {
+  .prose .fb-embed__hint {
+    top: clamp(12px, 4%, 26px);
+    right: clamp(14px, 3.2%, 28px);
+    left: auto;
+    transform: none;
+  }
 }
 
 .prose figcaption {
