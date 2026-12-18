@@ -6,6 +6,7 @@
  *   頭部：kind badge ＋ 狀態（進行中／N 天後開始／已結束）→ h1
  *   資料格網固定順序：日期 │ 報名／投件截止 │ 地點 │ 主辦 │ 費用 │ 形式
  *   主 CTA：進行中／即將舉行 → .btn--accent「前往官方網站」；已結束 → .btn--ghost「查看官方紀錄」
+ *          officialUrl 省略時（社群自辦、沒有對外官網的活動）整段不顯示
  *   頁尾：其他即將舉行（最多 3，compact）→ ShareLike → 回活動與比賽
  */
 import PhraseText from '../../components/PhraseText.astro';
@@ -103,7 +104,7 @@ const eventSchema = {
     : 'https://schema.org/OfflineEventAttendanceMode',
   eventStatus: 'https://schema.org/EventScheduled',
   location: isOnline
-    ? { '@type': 'VirtualLocation', url: officialUrl }
+    ? { '@type': 'VirtualLocation', url: officialUrl ?? pageUrl }
     : {
         '@type': 'Place',
         name: location,
@@ -118,7 +119,7 @@ const eventSchema = {
     ? {
         offers: {
           '@type': 'Offer',
-          url: officialUrl,
+          ...(officialUrl ? { url: officialUrl } : {}),
           price,
           priceCurrency: currency,
           availability: t.status === 'past' || t.deadlinePassed || soldOut ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
@@ -212,36 +213,38 @@ const seoTitle = `${title}｜${kindLabel}・${fmtDate(startDate)}`;
         />
       </figure>
 
-      <p class="page-lead event__lead">{summary}</p>
+      <p class:list={['page-lead event__lead', !officialUrl && 'event__lead--last']}>{summary}</p>
 
-      <p class="event__cta">
-        {isPast ? (
-          <a
-            class="btn btn--ghost"
-            href={officialUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-ga-cta="event_official"
-            data-ga-location="event_body"
-          >
-            查看官方紀錄<span class="visually-hidden">（另開新視窗）</span>
-          </a>
-        ) : (
-          <a
-            class="btn btn--accent"
-            href={officialUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-ga-cta="event_official"
-            data-ga-location="event_body"
-          >
-            前往官方網站<span class="visually-hidden">（另開新視窗）</span>
-          </a>
-        )}
-        <span class="event__cta-note">
-          {isPast ? '本活動已結束，連結為主辦單位頁面。' : '報名方式與細則以主辦單位公告為準。'}
-        </span>
-      </p>
+      {officialUrl && (
+        <p class="event__cta">
+          {isPast ? (
+            <a
+              class="btn btn--ghost"
+              href={officialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-ga-cta="event_official"
+              data-ga-location="event_body"
+            >
+              查看官方紀錄<span class="visually-hidden">（另開新視窗）</span>
+            </a>
+          ) : (
+            <a
+              class="btn btn--accent"
+              href={officialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-ga-cta="event_official"
+              data-ga-location="event_body"
+            >
+              前往官方網站<span class="visually-hidden">（另開新視窗）</span>
+            </a>
+          )}
+          <span class="event__cta-note">
+            {isPast ? '本活動已結束，連結為主辦單位頁面。' : '報名方式與細則以主辦單位公告為準。'}
+          </span>
+        </p>
+      )}
 
       {hasBody && (
         <div class="prose event__body">
@@ -275,6 +278,13 @@ const seoTitle = `${title}｜${kindLabel}・${fmtDate(startDate)}`;
     </div>
   </article>
 </BaseLayout>
+
+<script>
+  // 內文的 Facebook 影片（.fb-embed）：點擊才注入 Facebook 嵌入播放器；發 GA4 video_play { event_slug, provider }
+  import { initFbVideos } from '../../scripts/fb-embed';
+
+  initFbVideos({ event_slug: location.pathname.split('/').filter(Boolean).pop() ?? '' });
+</script>
 
 <style>
   .event__kicker {
@@ -325,6 +335,10 @@ const seoTitle = `${title}｜${kindLabel}・${fmtDate(startDate)}`;
 
   .event__lead {
     margin-bottom: 24px;
+  }
+  /* 沒有官網按鈕時，導言直接接內文，補回按鈕列的間距 */
+  .event__lead--last {
+    margin-bottom: 40px;
   }
 
   .event__cta {

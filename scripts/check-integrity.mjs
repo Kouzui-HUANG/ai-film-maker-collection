@@ -16,7 +16,7 @@
  *               press 格式不合法或 date 沒加引號、headline 超過一部
  *     posts     urlSlug 重複、type / level 不合法、creators reference 解析不到、封面不存在、
  *               date / updated 沒加引號、excerpt 超過 180 字、tools 不在受控詞彙
- *     events    檔名 ≠ slug、kind 不合法、startDate / endDate / deadline 沒加引號、封面不存在、officialUrl 不是 http(s)、
+ *     events    檔名 ≠ slug、kind 不合法、startDate / endDate / deadline 沒加引號、封面不存在、officialUrl 有填卻不是 http(s)、
  *               country 不是 ISO 3166-1 兩碼、currency 不是 ISO 4217 三碼
  *
  *     工具      src/scripts/denoise、src/scripts/colormatch 的程式碼（去掉註解後）出現 fetch、XHR、sendBeacon、WebSocket、
@@ -675,7 +675,8 @@ for (const file of listMd(DIR.events)) {
 
   checkImage(where, DIR.events, 'cover', data.cover);
   if (typeof data.coverAlt !== 'string' || !data.coverAlt.trim()) err(where, 'coverAlt 未填');
-  if (!isHttp(data.officialUrl)) err(where, `officialUrl 不是 http(s) URL：${JSON.stringify(data.officialUrl)}`);
+  // officialUrl 可省略（社群自辦、沒有對外官網的活動，頁面就不放官網按鈕）；有填就必須是 http(s)
+  if (data.officialUrl !== undefined && !isHttp(data.officialUrl)) err(where, `officialUrl 不是 http(s) URL：${JSON.stringify(data.officialUrl)}`);
   if (data.isOnline === true && data.location !== '線上') warn(where, 'isOnline: true 但 location 不是「線上」');
   if (data.isOnline !== true && data.location === '線上') warn(where, 'location 為「線上」但沒有 isOnline: true');
   if (data.country !== undefined && !/^[A-Z]{2}$/.test(String(data.country))) err(where, `country「${data.country}」須為 ISO 3166-1 兩碼大寫（如 JP）`);

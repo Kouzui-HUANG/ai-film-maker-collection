@@ -187,7 +187,7 @@ const events = defineCollection({
         .regex(/^[A-Z]{2}$/, 'country 須為 ISO 3166-1 兩碼大寫，如 "JP"')
         .optional(),                                     // 舉辦國；省略視為 TW（海外活動才填）
       organizer: z.string(),
-      officialUrl: z.string().url(),
+      officialUrl: z.string().url().optional(),          // 官方網站；省略時活動頁不放「前往官方網站」按鈕
       fee: z.string().optional(),                        // "免費" / "NT$1,200" / "US$49"
       currency: z
         .string()

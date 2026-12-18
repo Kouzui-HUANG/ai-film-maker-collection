@@ -11,7 +11,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE, routes, absUrl } from '../data/site';
 import { fmtDate } from '../data/events';
 
-const updated = '2026-09-15';
+const updated = '2026-12-18';
 const pageUrl = absUrl('/privacy/');
 const title = '隱私權政策';
 const description =
@@ -82,14 +82,15 @@ const gaEnabled = !!SITE.gaId;
           若您不希望連線至 Google，可在瀏覽器停用網頁字型，本站會以系統內建字型顯示。
         </p>
 
-        <h2>五、影片嵌入（YouTube／Vimeo）</h2>
+        <h2>五、影片嵌入（YouTube／Vimeo／Facebook）</h2>
         <p>
-          本站所有影片皆外連 YouTube 或 Vimeo，本站不代管影片檔。作品頁與文章內嵌的影片預設只顯示由本站提供的縮圖與播放鈕，
+          本站不代管影片檔：作品頁與文章內嵌的影片外連 YouTube 或 Vimeo，活動頁另外嵌入 Facebook 上的公開影片。
+          這些影片預設只顯示由本站提供的縮圖或文字封面與播放鈕，
           <strong>不會預先載入任何平台程式碼</strong>；只有在您點擊播放後，才會載入該平台的嵌入播放器
           （YouTube 使用 youtube-nocookie.com 的隱私強化模式）。
         </p>
         <p>
-          播放開始後，YouTube（Google）或 Vimeo 可能依其隱私權政策設置第三方 Cookie 並記錄觀看行為，這部分不在本站控制範圍。
+          播放開始後，YouTube（Google）、Vimeo 或 Facebook（Meta）可能依其隱私權政策設置第三方 Cookie 並記錄觀看行為，這部分不在本站控制範圍。
           若您不點擊播放，就不會與這些平台產生任何連線。
         </p>
 

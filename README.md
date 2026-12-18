@@ -140,7 +140,7 @@ node scripts/new-work.mjs https://www.youtube.com/watch?v=XXXXXXXXXXX --creator 
 ### 新增活動
 
 1. 建立 `src/content/events/<slug>.md` 與 `covers/<slug>.jpg`（建議 1600×900，全彩）。
-2. `kind`：`competition` / `workshop` / `screening` / `talk` / `exhibition`；`startDate` / `endDate` / `deadline` 加引號；線上活動 `location: "線上"` 並設 `isOnline: true`；`officialUrl` 必填。
+2. `kind`：`competition` / `workshop` / `screening` / `talk` / `exhibition`；`startDate` / `endDate` / `deadline` 加引號；線上活動 `location: "線上"` 並設 `isOnline: true`；`officialUrl` 填主辦的官方頁；社群自辦、沒有對外官網的活動可以省略，活動頁就不放「前往官方網站」按鈕。
    海外活動另填 `country`（ISO 3166-1 兩碼，如 `"JP"`）；`fee` 不是新台幣時填 `currency`（ISO 4217，如 `"USD"`）。兩者省略時 Event schema 會標成 TW／TWD。
 3. upcoming / ongoing / past 由 build 時依台北日期自動判定，過期活動會自動從首頁與 `/events/` 上半區移到「已結束」——這也是為什麼要每日重建（見下節）。
 

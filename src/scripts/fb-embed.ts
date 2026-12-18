@@ -1,0 +1,63 @@
+/**
+ * 內文的 Facebook 影片（.fb-embed，樣式在 global.css）
+ *
+ * 和 .yt-short、作品頁 VideoFacade 一樣：預設只有本站的文字封面與播放鈕，
+ * 點擊才注入 Facebook 嵌入播放器（plugins/video.php），不預先載入 Facebook 的程式碼。
+ * Facebook 的播放器不理會 autoplay 參數（2026-12 實測），載入後讀者要再按一次它的播放鍵。
+ * class 不用 fb-video：那是 Facebook SDK（XFBML）會自動解析的名稱，日後頁面若載入 SDK 會撞名。
+ *
+ * 寫法（寫在 markdown 的 raw HTML，區塊內不能有空行）：
+ *   <figure class="fb-embed" data-fb="https://www.facebook.com/reel/<id>/" data-title="片名">
+ *     <div class="fb-embed__screen">
+ *       <span class="fb-embed__ep">EP01</span><span class="fb-embed__meta">創作者</span>
+ *       <button type="button" class="fb-embed__play" aria-label="載入…的 Facebook 播放器">…</button>
+ *       <span class="fb-embed__hint" aria-hidden="true">點擊載入 Facebook 播放器</span>
+ *     </div>
+ *     <figcaption>…<a href="同一個網址">在 Facebook 觀看</a></figcaption>
+ *   </figure>
+ *
+ * 只接受 https://www.facebook.com/ 的公開影片或 Reel 網址；畫面固定橫式 16:9。
+ * 頁面要自己 import 並呼叫 initFbVideos（目前是活動頁），點擊時發 GA4 video_play { ...gaParams, provider }。
+ */
+export function initFbVideos(gaParams: Record<string, string>): void {
+  document.querySelectorAll<HTMLElement>('.prose .fb-embed[data-fb]').forEach((fig) => {
+    const screen = fig.querySelector<HTMLElement>('.fb-embed__screen');
+    const btn = fig.querySelector<HTMLButtonElement>('.fb-embed__play');
+    let href: URL;
+    try {
+      href = new URL(fig.dataset.fb ?? '');
+    } catch {
+      return;
+    }
+    if (href.protocol !== 'https:' || href.hostname !== 'www.facebook.com' || !screen || !btn) return;
+
+    btn.addEventListener(
+      'click',
+      () => {
+        // Facebook 依 width 參數排版播放器，給它實際寬度，畫面才會剛好填滿 16:9 的框
+        const width = Math.max(320, Math.round(screen.clientWidth));
+        const src = new URL('https://www.facebook.com/plugins/video.php');
+        src.searchParams.set('href', href.toString());
+        src.searchParams.set('show_text', 'false');
+        src.searchParams.set('width', String(width));
+        src.searchParams.set('height', String(Math.round((width * 9) / 16)));
+
+        const iframe = document.createElement('iframe');
+        iframe.src = src.toString();
+        iframe.title = fig.dataset.title ?? 'Facebook 影片';
+        iframe.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share';
+        iframe.allowFullscreen = true;
+        iframe.setAttribute('scrolling', 'no');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+
+        screen.replaceChildren(iframe);
+        // 被點擊的按鈕已移除，把焦點交給播放器（WCAG 2.4.3）
+        iframe.tabIndex = -1;
+        iframe.focus();
+
+        (window as any).gtag?.('event', 'video_play', { ...gaParams, provider: 'facebook' });
+      },
+      { once: true },
+    );
+  });
+}

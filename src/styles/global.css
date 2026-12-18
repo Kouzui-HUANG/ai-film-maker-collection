@@ -1027,7 +1027,8 @@ a:hover .frame--post img {
   filter: var(--filter-work);
 }
 
-.prose .yt-short__play {
+.prose .yt-short__play,
+.prose .fb-embed__play {
   position: absolute;
   inset: 0;
   display: inline-flex;
@@ -1046,21 +1047,89 @@ a:hover .frame--post img {
     border-color var(--dur-micro) var(--ease-out);
 }
 
-.prose .yt-short__play:hover {
+.prose .yt-short__play:hover,
+.prose .fb-embed__play:hover {
   color: var(--accent-text);
   background: var(--accent);
   border-color: var(--accent);
 }
 
-.prose .yt-short__play:active {
+.prose .yt-short__play:active,
+.prose .fb-embed__play:active {
   color: var(--accent-text);
   background: var(--accent-ink);
   border-color: var(--accent-ink);
 }
 
-.prose .yt-short__play svg {
+.prose .yt-short__play svg,
+.prose .fb-embed__play svg {
   width: 26px;
   height: 26px;
+}
+
+/* 內嵌 Facebook 影片（橫式 16:9）：先放本站的文字封面（集數＋創作者）與播放鈕，
+   點擊才由頁面 script（src/scripts/fb-embed.ts，目前活動頁有載入）注入 Facebook 嵌入播放器；
+   Facebook 的播放器不接受自動播放，載入後讀者要再按一次它的播放鍵，所以按鈕下方有 .fb-embed__hint 提示。
+   class 不用 fb-video：那是 Facebook SDK（XFBML）會自動解析的名稱。
+   寫法：<figure class="fb-embed" data-fb="https://www.facebook.com/…" data-title="片名">
+   內含 .fb-embed__screen（span.fb-embed__ep、span.fb-embed__meta、button.fb-embed__play、span.fb-embed__hint）與 figcaption */
+.prose .fb-embed {
+  margin: 8px 0 32px;
+}
+
+.prose .fb-embed__screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--rule);
+  background:
+    radial-gradient(ellipse 55% 75% at 80% 25%, var(--accent-wash), transparent 70%),
+    var(--paper-alt);
+  overflow: hidden;
+}
+
+.prose .fb-embed__screen iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+}
+
+.prose .fb-embed__ep,
+.prose .fb-embed__meta {
+  position: absolute;
+  left: clamp(14px, 3.2%, 28px);
+  line-height: 1.2;
+}
+
+.prose .fb-embed__ep {
+  top: clamp(12px, 4%, 26px);
+  font-family: var(--font-caps);
+  font-size: clamp(var(--fs-lg), 3.2vw, var(--fs-3xl));
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.prose .fb-embed__meta {
+  bottom: clamp(12px, 4%, 24px);
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+}
+
+.prose .fb-embed__hint {
+  position: absolute;
+  top: calc(50% + 44px);
+  right: 0;
+  left: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--muted);
+  pointer-events: none;
 }
 
 .prose figcaption {
