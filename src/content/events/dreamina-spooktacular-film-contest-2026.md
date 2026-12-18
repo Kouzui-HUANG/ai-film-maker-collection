@@ -15,7 +15,7 @@ coverAlt: "深褐底上以襯線字排出 Spooktacular，右上一彎靛藍色�
 summary: "Dreamina 的萬聖節影片賽「A Spooktacular Film Contest」要一支帶反轉的秋季短片，喜劇、溫馨或恐怖都行，得用 Dreamina 生成，台灣時間 10 月 20 日下午 3 點截止。只收 18 歲以上的個人，獎品全是平台點數。本文整理評分表、點數價值、授權條款、時程落差，以及站上可以參考的台灣作品。"
 ---
 
-## 先講結論：只收個人、不看流量，獎品全是點數
+## 只收個人、不看流量，獎品全是點數
 
 Dreamina 是字節跳動旗下、掛在 CapCut 網域下的 AI 創作平台，Seedance 影片模型與 Seedream 圖像模型都能在上面直接使用。9 月 15 日起，它在官網辦了「Dreamina AI: A Spooktacular Film Contest」：題目是萬聖節前後的「恐怖季節」，秋天的溫馨喜劇、南瓜田的可愛氣氛或讓人寒毛直豎的恐怖片都可以，唯一的要求是用一個巧妙的反轉（clever twist），讓觀眾完全措手不及。
 
