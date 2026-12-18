@@ -22,7 +22,7 @@
 import { CONTESTS } from './contests.mjs';
 
 /** 首獎現金門檻（台幣，含） */
-export const AWARD_MIN_TOP_PRIZE_TWD = 10_000;
+export const AWARD_MIN_TOP_PRIZE_TWD = 20_000;
 /** 單一平台追蹤者門檻（含） */
 export const AUDIENCE_MIN = 5_000;
 /** 社群人數超過這麼多天沒重查，check-integrity 會警告（每季重查一次） */
