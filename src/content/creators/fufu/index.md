@@ -18,6 +18,10 @@ sameAs:
   facebook: "https://www.facebook.com/xiaochou.chou"
   website: "https://fufuailab.com/"
 featuredWork: "fufu-out-of-sync-love-ep06-13"
+audience:
+  - platform: "facebook"
+    count: 7162
+    checkedAt: "2026-12-19"
 listedAt: "2026-12-19"
 ---
 
@@ -25,7 +29,7 @@ listedAt: "2026-12-19"
 
 FuFu 的 [YouTube 頻道](https://www.youtube.com/@fufu940)開設於 2013 年，早年放的是 3C 配件開箱、美食短片與球場啦啦隊的直拍，2023 年就分享過在手機上用 AI 繪圖的 App。2025 年 7 月，頻道出現第一支標著 #veo3 的 AI 短片，之後內容幾乎全面轉向 AI 創作：先是原創歌曲與 MV，再到連載短劇與 AI 電影短片。頻道頭像是草寫的「I'M Toufu」，官網的吉祥物則是一塊豆腐。
 
-FuFu 把自己的工作室叫做 FuFu Ai Lab，[官網](https://fufuailab.com/)的自我介紹是「台灣的 AI 影像製作工作室」，承接短劇製作、短劇業配、廣告影片與虛擬網紅，從腳本到成片都由同一人負責。官網也放了 FuFu 自己做的網頁小工具：製作歌詞 MV 與動態文字的「FuFu Studio 字幕與動態文字」、AI 字幕檔與台灣語音工具、電商 GIF 圖檔工具，以及 AI 字體風格提示詞庫。教學文章從用 Gemini 生成商品展示影片、讓 Codex 寫程式做出十秒品牌動畫，一路寫到把技能包交給 Google 的 Antigravity 自動拍飲料廣告；部分內容放在每月 NT$30 的會員專區，要到 Facebook 訂閱後才能取得密碼。[Threads](https://www.threads.com/@xiaochou.chou) 上有 4,148 位粉絲（2026 年 12 月 19 日查核），多半分享這類 AI 實作。
+FuFu 把自己的工作室叫做 FuFu Ai Lab，[官網](https://fufuailab.com/)的自我介紹是「台灣的 AI 影像製作工作室」，承接短劇製作、短劇業配、廣告影片與虛擬網紅，從腳本到成片都由同一人負責。官網也放了 FuFu 自己做的網頁小工具：製作歌詞 MV 與動態文字的「FuFu Studio 字幕與動態文字」、AI 字幕檔與台灣語音工具、電商 GIF 圖檔工具，以及 AI 字體風格提示詞庫。教學文章從用 Gemini 生成商品展示影片、讓 Codex 寫程式做出十秒品牌動畫，一路寫到把技能包交給 Google 的 Antigravity 自動拍飲料廣告；部分內容放在每月 NT$30 的會員專區，要到 [Facebook](https://www.facebook.com/xiaochou.chou) 訂閱後才能取得密碼。FuFu 的 Facebook 有 7,162 位追蹤者，分享 AI 實作的 [Threads](https://www.threads.com/@xiaochou.chou) 則有 4,148 位粉絲（皆為 2026 年 12 月 19 日查核）。
 
 ## 從原創歌到全 AI 的 MV
 
@@ -49,4 +53,4 @@ FuFu 把自己的工作室叫做 FuFu Ai Lab，[官網](https://fufuailab.com/)�
 
 一週後的 MV《[最後一班車](/work/fufu-the-last-train/)》，講海嘯將至的停電夜裡，一個人逆著搶車的人潮，把摔倒的孩子推上最後一班車。這次改用阿里巴巴當月初才推出的 HappyWan（**Wan** 系列的新模型）搭配 Antigravity 製作，前後修改兩次。FuFu 在說明欄寫道，AI 很強，但從畫面、口型到節奏，都還需要有人一直盯著。
 
-本檔案依 FuFu 的 YouTube 頻道（影片說明欄、片尾字卡與作品內容）、FuFu Ai Lab 官網與 Threads 整理，最後查核於 2026 年 12 月 19 日。Facebook 個人頁未登入時無法瀏覽，Instagram 也需要登入，本站都未查看貼文內容。《錯頻戀愛中》標的 Seedance 是推定，未經本人確認。
+本檔案依 FuFu 的 YouTube 頻道（影片說明欄、片尾字卡與作品內容）、FuFu Ai Lab 官網與 Threads 整理，最後查核於 2026 年 12 月 19 日。Facebook 個人頁未登入時無法瀏覽，追蹤人數由編輯部登入後查得；Facebook 與 Instagram 的貼文內容本站都未查看。《錯頻戀愛中》標的 Seedance 是推定，未經本人確認。
