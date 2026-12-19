@@ -1096,6 +1096,7 @@ a:hover .frame--post img {
   height: 100%;
   margin: 0;
   border: 0;
+  transition: opacity var(--dur-short) var(--ease-out);
 }
 
 /* 截圖半透明疊在暗底上（轉淡轉暗），上下兩端再用遮罩淡出，集數與片長才讀得清楚；
@@ -1178,6 +1179,64 @@ a:hover .frame--post img {
     right: clamp(14px, 3.2%, 28px);
     left: auto;
     transform: none;
+  }
+}
+
+/* 點擊後到播放器載好之前（.is-loading，由 fb-embed.ts 加上）：截圖與集數留著，播放鈕換成三個點，
+   播放器先透明疊在最上層、不接受點擊，載好才淡入；Facebook 第一次載入常要好幾秒，直接換上會黑一段時間 */
+.prose .fb-embed__screen.is-loading {
+  cursor: progress;
+}
+
+.prose .fb-embed__screen.is-loading iframe {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.prose .fb-embed__screen.is-loading .fb-embed__play {
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border-color: var(--ink);
+  cursor: progress;
+}
+
+.prose .fb-embed__dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.prose .fb-embed__dots span {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* 減少動態時三個點停著不動（全站的 reduced-motion 只把時間縮短，無限循環的動畫會變成閃爍，所以這裡只在允許動態時才加） */
+@media (prefers-reduced-motion: no-preference) {
+  .prose .fb-embed__dots span {
+    animation: fb-embed-dot 1.2s ease-in-out infinite;
+  }
+
+  .prose .fb-embed__dots span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .prose .fb-embed__dots span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+
+@keyframes fb-embed-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+
+  40% {
+    opacity: 1;
   }
 }
 
