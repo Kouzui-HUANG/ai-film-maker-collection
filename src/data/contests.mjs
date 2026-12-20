@@ -269,4 +269,14 @@ export const CONTESTS = [
     source: 'https://iaencorto.com/reglas-del-festival-de-cine-de-ia',
     checkedAt: '2026-12-09',
   },
+  {
+    id: 'wild-grass-project-5-2026',
+    name: '野草計畫 5.0・AI 創意影片獎',
+    year: 2026,
+    organizer: '社團法人台灣野草創作家協會（瀚草文創協辦）',
+    topPrize: { amount: 20_000, currency: 'TWD', twd: 20_000 },
+    note: 'AI 創意影片獎是本屆首設的單一獎項，獎金 NT$20,000；最佳故事首獎 NT$200,000、客家電視獎首獎 NT$150,000 屬劇本組，不適用。得獎由自由時報 2026-11-01 報導',
+    source: 'https://ent.ltn.com.tw/news/breakingnews/5498189',
+    checkedAt: '2026-12-20',
+  },
 ];
