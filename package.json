@@ -15,7 +15,8 @@
     "astro": "astro",
     "check": "node scripts/check-integrity.mjs",
     "new-work": "node scripts/new-work.mjs",
-    "placeholders": "node scripts/gen-placeholders.mjs"
+    "placeholders": "node scripts/gen-placeholders.mjs",
+    "watch:youtube": "node scripts/watch-youtube.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.18",

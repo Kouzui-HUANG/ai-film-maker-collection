@@ -1,0 +1,362 @@
+{
+  "updated": "2026-12-20",
+  "about": "巡檢用的 YouTube 頻道清單，說明見 docs/monitoring/README.md。scripts/watch-youtube.mjs 讀這份檔。",
+  "channels": [
+    {
+      "id": "UCbjf7ZC1YuO27UD5Z7yRlpg",
+      "title": "粽子x漫步深淵x大膽踏上AI旅途吧",
+      "url": "https://www.youtube.com/@AI_%E6%B7%B1%E6%B7%B5%E6%BC%AB%E6%AD%A5%E8%80%85",
+      "creators": [
+        "lin-chung-yen"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCEVPsgXMwR_sQKJnjWrVfFA",
+      "title": "Hallucination Gen Ai Studio",
+      "url": "https://www.youtube.com/@Hallucination-prompt",
+      "creators": [
+        "huang-hung-jui"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCyhnR1-Wr9LIlr4EZuWhbQg",
+      "title": "DK_Papa",
+      "url": "https://www.youtube.com/@DaKuma_Papa",
+      "creators": [
+        "hsu-tien-hsiang"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCvDDRCRr7L89w8fgCqQHIAA",
+      "title": "白導 | AI導演研究所",
+      "url": "https://www.youtube.com/@donnie-ai",
+      "creators": [
+        "pai-chia-te"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCmb-9Zj60qRY5KxyxUPzgxw",
+      "title": "SIGNAL AI FILM",
+      "url": "https://www.youtube.com/@signal-ai-film",
+      "creators": [
+        "pai-chia-te"
+      ],
+      "kind": "works",
+      "note": "《Signal 信號》系列的品牌頻道"
+    },
+    {
+      "id": "UCUeq9b4vAiC8YMN6FG9pYAQ",
+      "title": "CutCat2",
+      "url": "https://www.youtube.com/@CutCa2",
+      "creators": [
+        "cutcat"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCAACL7KONW1DgH8cabSk16Q",
+      "title": "愛波哥Cheers!!!  (Cheers!!! dj Apple)",
+      "url": "https://www.youtube.com/@djapple2000",
+      "creators": [
+        "dj-apple"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCniTePtKDo3lP610FOjaxCQ",
+      "title": "數據女巫 𝔻.𝕡𝕪𝕤 🔮",
+      "url": "https://www.youtube.com/@data_pythoness",
+      "creators": [
+        "data-witch-dpys"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCj94Gtl-O1jBfn0EQDCbF6g",
+      "title": "Sokushijin",
+      "url": "https://www.youtube.com/@Sokushijin-x8u",
+      "creators": [
+        "sokushijin"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCb1qpwAgcFM4CRv4n9uwkJQ",
+      "title": "Pet Pixels Studio",
+      "url": "https://www.youtube.com/channel/UCb1qpwAgcFM4CRv4n9uwkJQ",
+      "creators": [
+        "chen-chih-hsin"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UC3BrX1DgdbfMDpiOEXRTA_Q",
+      "title": "我是龐德",
+      "url": "https://www.youtube.com/@Pound0423",
+      "creators": [
+        "pound"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCctTrniezfqxW36zJXhep9Q",
+      "title": "隱拓製作所 YINTO Studio",
+      "url": "https://www.youtube.com/@yinto.studio",
+      "creators": [
+        "introversify"
+      ],
+      "kind": "main",
+      "note": "2026-12 由 @introversify 改名，sameAs 已在 2026-12-20 更新"
+    },
+    {
+      "id": "UC9arJNs1fXDcFG9gtjI2-JA",
+      "title": "Danny Tseng",
+      "url": "https://www.youtube.com/@dannytfilm",
+      "creators": [
+        "danny-tseng"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCnRsJpQMow3Ohf8WID55sBw",
+      "title": "發起日影視 D-DAY PICTURES",
+      "url": "https://www.youtube.com/@D-DAYPICTURES",
+      "creators": [
+        "danny-tseng"
+      ],
+      "kind": "works"
+    },
+    {
+      "id": "UCVjGSAp9irgGtT2IWiyvQTQ",
+      "title": "松音(Dseditor)",
+      "url": "https://www.youtube.com/@windowsxd01",
+      "creators": [
+        "dseditor"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UClOL2bS7EFJfES-wbhy9Lyg",
+      "title": "nicomedia",
+      "url": "https://www.youtube.com/@nicomedia23",
+      "creators": [
+        "hsu-jen-cheng"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UC_MLHX0EeX-YzdwYbxoTllA",
+      "title": "Soker Jan",
+      "url": "https://www.youtube.com/@a5160007",
+      "creators": [
+        "soker"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCOmNkdz45q1HiEH4wbtlvUA",
+      "title": "Navia AI Studio",
+      "url": "https://www.youtube.com/@NaviaStudio",
+      "creators": [
+        "ivan-yeh"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCDD4sRcK4DFdlwzlEPJ44vg",
+      "title": "GoodboyFilmStudio 好男孩影像",
+      "url": "https://www.youtube.com/@GoodboyFilm_Showreel",
+      "creators": [
+        "york-hung"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCHziuZqPoFbq8_5Vyf437vA",
+      "title": "Gwei Studio",
+      "url": "https://www.youtube.com/channel/UCHziuZqPoFbq8_5Vyf437vA",
+      "creators": [
+        "smallgwei"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCb9VYkNGVj-ee_SmfZIHSfw",
+      "title": "台瘋音樂",
+      "url": "https://www.youtube.com/channel/UCb9VYkNGVj-ee_SmfZIHSfw",
+      "creators": [
+        "lin-feng-chih"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UC5BswoqT-Ocu1BtzjIcpEdQ",
+      "title": "SoulDeepMusic",
+      "url": "https://www.youtube.com/@SoulDeepMusic5617",
+      "creators": [
+        "souldeepmusic"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCGZEs4MDHjlY96NgAlypdYg",
+      "title": "語意防火牆創辦人許文耀",
+      "url": "https://www.youtube.com/@JM-qy7gv",
+      "creators": [
+        "hsu-wen-yao"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UChIn4n3W8Iv1hJ1rezfZlpQ",
+      "title": "Bill Cheng",
+      "url": "https://www.youtube.com/@grassgreen1001",
+      "creators": [
+        "bill-cheng"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UC3EvJf-rPkAc0ZE7ot8vT3A",
+      "title": "阿璃姑娘 Ahli Girl",
+      "url": "https://www.youtube.com/@ahli_girl",
+      "creators": [
+        "ahli-girl"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCMdsgcXZrPl5axnKrH1UsYQ",
+      "title": "修卡迪特AI_創作",
+      "url": "https://www.youtube.com/@oktrf2000",
+      "creators": [
+        "shocker-dieter"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCBEG2EPxAfNhA7GiVveCRrQ",
+      "title": "Audio-Ark",
+      "url": "https://www.youtube.com/@Audio-Ark",
+      "creators": [
+        "audio-ark"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCp38YX8eJa6IM8lMJVvoCUQ",
+      "title": "雪月風花の詩旅 | 白澄音羽",
+      "url": "https://www.youtube.com/@sgftabi",
+      "creators": [
+        "sgftabi"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UClQbOi865wr3oYtdFn8DlVg",
+      "title": "東尼大又",
+      "url": "https://www.youtube.com/@%E6%9D%B1%E5%B0%BC%E5%A4%A7%E5%8F%88",
+      "creators": [
+        "tony-dayou"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCkCpQgZz_T1bsrS3150WSKA",
+      "title": "Mon Cheung Comics",
+      "url": "https://www.youtube.com/@moncheungcomics",
+      "creators": [
+        "mon-cheung"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCSO_1uhXC8Q_1mfsehBEb7g",
+      "title": "Tony AI Girls",
+      "url": "https://www.youtube.com/@TonyAIGirls",
+      "creators": [
+        "tonyaigirls"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCIOAWYB5ufO_JDDacHwKxZw",
+      "title": "藝洋",
+      "url": "https://www.youtube.com/@%E8%97%9D%E6%B4%8B",
+      "creators": [
+        "wang-tzu-hui"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCZuFOCO2wOs6w15LSHIbRSQ",
+      "title": "小非的戲劇-MV-財經-醫療頻道",
+      "url": "https://www.youtube.com/@%E5%B0%8F%E9%9D%9E-c1q",
+      "creators": [
+        "hsiao-fei"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UC8W3_tIGdB52Ds0FmK5um3g",
+      "title": "昭日AI电波",
+      "url": "https://www.youtube.com/@ZhaoRiAi",
+      "creators": [
+        "chao-hsien-tseng"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCV7u3wZcolvGkF2j0IXFwKw",
+      "title": "俐伶AI∞無限可能",
+      "url": "https://www.youtube.com/@LuckyMeowMeow-p7l",
+      "creators": [
+        "lin-li-ling"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UC_YJDV0CCJtJDecYBrxah-A",
+      "title": "Wingstrider.H 翼行者",
+      "url": "https://www.youtube.com/@Wingstrider.H",
+      "creators": [
+        "wingstrider-h"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UC3DpavFIMGz3YuVCd89TxMw",
+      "title": "R O",
+      "url": "https://www.youtube.com/@pig00715",
+      "creators": [
+        "lo-hao-wen"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCU9fMgAMd3QZt3yXgso_8fg",
+      "title": "FuFu",
+      "url": "https://www.youtube.com/@fufu940",
+      "creators": [
+        "fufu"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UC4-G8vY1vnjn-W13KKqsbSQ",
+      "title": "FOCO Future Academy孵科未來學院",
+      "url": "https://www.youtube.com/@FOCOFutureAcademy-xd2jm",
+      "creators": [
+        "li-jing-yuan",
+        "lin-feng-chih",
+        "wang-tzu-hui"
+      ],
+      "kind": "shared",
+      "note": "孵科未來的學院頻道，也會放其他人的作品；新片要看是不是收錄者的，也可以從這裡找新創作者"
+    }
+  ]
+}
