@@ -13,7 +13,7 @@ genres: ["music-video", "short-film"]
 categories: ["film", "music-mv", "lecture-teaching"]
 role: ["AI 視覺特效", "AI 影像創作", "講師"]
 sameAs:
-  youtube: "https://www.youtube.com/@introversify"
+  youtube: "https://www.youtube.com/@yinto.studio"
   instagram: "https://www.instagram.com/yinto.studio/"
   threads: "https://www.threads.com/@introversify"
   website: "https://introversify.com/"
@@ -77,7 +77,7 @@ updatedAt: "2026-11-23"
 
 ## 教學與社群
 
-隱拓的另一條主線是教學，規模比創作大得多。VT 以「厭世宅大叔」在 [YouTube](https://www.youtube.com/@introversify) 經營 843 部影片、1.17 萬訂閱，內容從 **Midjourney**、**Stable Diffusion** 的早期繪圖教學，一路推到 **Hailuo**、Nano Banana Pro、**Seedance** 與各家對嘴模型的實測比較；官網統計跨平台追蹤 78K+。
+隱拓的另一條主線是教學，規模比創作大得多。VT 以「厭世宅大叔」在 [YouTube](https://www.youtube.com/@yinto.studio) 經營 843 部影片、1.17 萬訂閱，內容從 **Midjourney**、**Stable Diffusion** 的早期繪圖教學，一路推到 **Hailuo**、Nano Banana Pro、**Seedance** 與各家對嘴模型的實測比較；官網統計跨平台追蹤 78K+。
 
 企業與學府端，官網列出 30 場以上學府授課與 4 場大型線下影音入門課程，內訓客戶包含 HTC、遠東集團、青年日報及多所大專院校；2025 年與台北市電影戲劇業職業工會合辦三梯次、各 8 天的生成式 AI 影像與影片實作班。同年 6 月，隱拓的 AI 教室與我是龐德（No.012）、李婷婷共同主辦[「我的 AI 男女友」AI 短片創作比賽](https://bhuntr.com/tw/competitions/z7v1eqsoyr66aw2hqt)。工具廠商合作方面，官網列出海螺 AI、WaveSpeed AI、PromeAI 與 Leonardo AI，內容多為新模型的搶先實測。
 
