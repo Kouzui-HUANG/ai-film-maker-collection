@@ -455,7 +455,8 @@ for (const file of listMd(DIR.works)) {
 
   if (typeof data.genre !== 'string') err(where, 'genre 未填（單一值）');
   else if (!GENRES.has(data.genre)) err(where, `genre「${data.genre}」不在受控詞彙（src/data/genres.ts）`);
-  const tools = checkVocab(where, 'tools', data.tools, TOOLS, 'src/data/tools.ts', { required: true });
+  const tools = checkVocab(where, 'tools', data.tools, TOOLS, 'src/data/tools.ts');
+  if (!tools.length) warn(where, 'tools 是空的：作品頁不顯示「使用工具」，查到工具佐證後再補');
 
   checkImage(where, DIR.works, 'thumb', data.thumb);
   if (typeof data.thumbAlt !== 'string' || !data.thumbAlt.trim()) err(where, 'thumbAlt 未填');

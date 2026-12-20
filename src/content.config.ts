@@ -99,7 +99,7 @@ const works = defineCollection({
       year: z.number().int(),
       releasedAt: dateStr.optional(),
       genre: z.string(),                                 // 受控詞彙 → genres.ts
-      tools: z.array(z.string()).min(1),                 // 受控詞彙 → tools.ts
+      tools: z.array(z.string()).default([]),            // 受控詞彙 → tools.ts；查不到工具佐證、站方仍決定收錄時可留空（頁面不顯示「使用工具」）
       durationSec: z.number().int().positive().optional(),
       videoUrl: z.string().url(),                        // YouTube / Vimeo
       thumb: image(),                                    // "./thumbs/<slug>.jpg"

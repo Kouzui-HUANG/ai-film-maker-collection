@@ -65,7 +65,7 @@ const breadcrumbs = [
 
 /* 合作作品要列出全部創作者，只掛第一位會漏掉共同創作 */
 const creditLine = creators.map((c) => c.name).join('、');
-const seoTitle = `${title}｜${creditLine}的 AI ${gLabel}（${tools.slice(0, 2).map(toolLabel).join('・')}）`;
+const seoTitle = `${title}｜${creditLine}的 AI ${gLabel}${tools.length ? `（${tools.slice(0, 2).map(toolLabel).join('・')}）` : ''}`;
 const description = synopsis.length > 150 ? `${synopsis.slice(0, 150)}…` : synopsis;
 
 /* thumb.src 已含 base（Astro 圖片）；absAsset() 只補 origin，BASE_PATH 為 '/' 時亦正確 */
@@ -89,7 +89,7 @@ const videoSchema = {
   url: pageUrl,
   mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
   genre: gLabel,
-  keywords: tools.map(toolLabel).join(', '),
+  ...(tools.length ? { keywords: tools.map(toolLabel).join(', ') } : {}),
   inLanguage: 'zh-Hant-TW',
   ...(awardRows.length ? { award: awardRows.map((row) => row.text) } : {}),
   /* 媒體報導＝以這部作品為題的外部文章，schema.org 用 subjectOf 掛 */
@@ -183,20 +183,22 @@ const videoSchema = {
           <dt class="data-grid__label">時長</dt>
           <dd class="data-grid__value data-grid__value--num">{duration || '—'}</dd>
         </div>
-        <div class="data-grid__cell work__grid-cell--wide">
-          <dt class="data-grid__label">使用工具</dt>
-          <dd class="data-grid__value">
-            <ul class="chips">
-              {toolChips.map((t) =>
-                t.hasPage ? (
-                  <li><a class="chip" href={routes.tool(t.slug)}>{t.label}</a></li>
-                ) : (
-                  <li><span class="chip chip--plain">{t.label}</span></li>
-                ),
-              )}
-            </ul>
-          </dd>
-        </div>
+        {toolChips.length > 0 && (
+          <div class="data-grid__cell work__grid-cell--wide">
+            <dt class="data-grid__label">使用工具</dt>
+            <dd class="data-grid__value">
+              <ul class="chips">
+                {toolChips.map((t) =>
+                  t.hasPage ? (
+                    <li><a class="chip" href={routes.tool(t.slug)}>{t.label}</a></li>
+                  ) : (
+                    <li><span class="chip chip--plain">{t.label}</span></li>
+                  ),
+                )}
+              </ul>
+            </dd>
+          </div>
+        )}
         <div class="data-grid__cell">
           <dt class="data-grid__label">創作者</dt>
           <dd class="data-grid__value">
