@@ -15,6 +15,7 @@ region: "台中"
 role: ["剪輯", "導演"]
 sameAs:
   youtube: "https://www.youtube.com/@CutCa2"
+email: "yaya254866@gmail.com"
 awards:
   - year: 2026
     title: "第五屆野草計畫・AI 創意影片獎"
