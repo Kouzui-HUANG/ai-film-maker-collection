@@ -71,7 +71,6 @@
 | 時間 | 項目 | 要做的事 |
 |---|---|---|
 | 已過期 | Nuvvi 供稿文的 Discord 邀請（`discord.gg/5U8zUkTgY`） | 2026-12-18 到期，12-20 查 Discord API 回「Invite is expired」。等對方給永久連結後換掉文內那一處 |
-| 回放上線後 | 2026 SD AI 年會（12-19 已辦） | 用 aiarttw.com 的 `/courses/ann` 回放章節確認實際講者 |
 | 2026-12-23 之後 | 許天祥（No.003）《小幽靈的聖誕節》正片 | 預告的說明欄寫 12-23 上映；正片出來後看說明欄有沒有工具，有就建作品頁 |
 | 結果公布後 | 葉議方（No.018）《KEViN》 | 標 `#ElevenCreativeCompetitionVol2`，但查不到叫 Vol.2 的官方頁面；最接近的 ElevenLabs「The Year of More」11-30 截止，影片 12-01 才上傳。確認是哪一場、有沒有得獎，再決定要不要建頁（工具可依比賽規定標 ElevenLabs） |
 | 2027-01-01 | 芭樂短劇 AI 短劇創作者大賽公布結果 | 補結果 |
