@@ -3,10 +3,11 @@
  * /work/<slug>/ — 單一作品頁（設計文件 §6-4）
  *
  * 影片 lite facade → 標題 + 創作者列 → 作品資訊格網（固定欄位順序）→
- * synopsis / 製作手記 / 得獎 / 媒體報導 → 同創作者其他作品 / 同工具其他作品 → 分享、返回。
+ * synopsis / 內文（選填的 Markdown body）/ 製作手記 / 得獎 / 媒體報導 → 同創作者其他作品 / 同工具其他作品 → 分享、返回。
  * schema：VideoObject（creator 以 @id 指回 Person entity，媒體報導掛 subjectOf）。
  */
 import { Image } from 'astro:assets';
+import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import VideoFacade from '../../components/VideoFacade.astro';
 import WorkCard from '../../components/WorkCard.astro';
@@ -53,6 +54,10 @@ const pressList = press ?? [];
 
 const toolChips = tools.map((s) => ({ slug: s, label: toolLabel(s), hasPage: toolHasPage(d.toolCounts, s) }));
 const noteParas = (note ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+
+/* 內文（frontmatter 以外的 Markdown body）：多數作品沒有，有才渲染 */
+const hasBody = !!work.entry.body && work.entry.body.trim().length > 0;
+const Content = hasBody ? (await render(work.entry)).Content : null;
 
 const siblings = siblingWorks(d, work, 6);
 const related = relatedWorksByTool(d, work, 6);
@@ -223,6 +228,12 @@ const videoSchema = {
 
       <div class="work__body">
         <p class="page-lead work__synopsis">{synopsis}</p>
+
+        {Content && (
+          <div class="prose work__prose">
+            <Content />
+          </div>
+        )}
 
         {noteParas.length > 0 && (
           <section class="work__section" aria-labelledby="work-note">
@@ -420,6 +431,17 @@ const videoSchema = {
     line-height: 1.15;
     letter-spacing: 0;
     margin: 0 0 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* 內文的 h2 與「得獎與入圍」等段落標題同級，沿用 .work__h2 的樣式 */
+  .work__prose :global(h2) {
+    font-weight: 700;
+    font-size: var(--text-section);
+    line-height: 1.15;
+    letter-spacing: 0;
+    margin: var(--section-gap-s) 0 24px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--rule);
   }

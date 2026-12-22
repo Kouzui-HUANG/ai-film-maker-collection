@@ -101,7 +101,7 @@ d.creatorById / d.workById / d.postByUrlSlug / d.eventById
 
 便利函式：`creatorsByListedAt(d)`、`creatorsByWorkCount(d)`、`worksByTool(d, slug)`、`worksByGenre(d, slug)`、`creatorsByTool(d, slug)`、`creatorsByGenre(d, slug)`、`postsByTool(d, slug)`、`siblingWorks(d, work, limit)`、`relatedWorksByTool(d, work, limit)`、`isoDuration(sec)`、`fmtDuration(sec)`、`parseVideoUrl(url)` → `{ provider, id, embedUrl, watchUrl }`。
 
-內文渲染：`import { render } from 'astro:content'; const { Content } = await render(creator.entry);`（creators / posts / events 都可能有 body；works 沒有 body，只用 `synopsis` / `note`）。
+內文渲染：`import { render } from 'astro:content'; const { Content } = await render(creator.entry);`（creators / posts / events 都可能有 body；works 多半只用 `synopsis` / `note`，資料夠完整的作品可以另寫 body，顯示在 synopsis 與製作手記之間）。
 
 ## 4. 元件 props 契約（跨代理共用，簽名不可改）
 

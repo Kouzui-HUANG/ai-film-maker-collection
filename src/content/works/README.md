@@ -3,7 +3,8 @@
 ```
 works/
 ├── <slug>.md              # frontmatter 見 src/content.config.ts 的 works schema
-└── thumbs/<slug>.jpg      # 縮圖，建議 1280×720（16:9）；全彩、不套濾鏡
+├── thumbs/<slug>.jpg      # 縮圖，建議 1280×720（16:9）；全彩、不套濾鏡
+└── media/<slug>-*.jpg     # 內文用的圖（主視覺、截圖），有寫內文的作品才需要
 ```
 
 - 檔名 = frontmatter `slug`（全小寫 kebab-case），建議 `<creator-slug>-<title-kebab>`
@@ -15,6 +16,14 @@ works/
 - 示範資料已於 2026-09-13 全數移除；目前為實際收錄的作品
 - alt 欄位（portraitAlt / thumbAlt / coverAlt）須描述實際圖片；換掉佔位圖時一併改寫
 - 中文之間不留半形空格；子標題／單元用「・」或「：」
+
+## 內文（選填）
+
+多數作品只填 `synopsis` 與 `note`。創作者提供了完整製作資料時，可以在 frontmatter 下面寫 Markdown 內文，作品頁會放在簡介之後、得獎紀錄之前（例：`cutcat-unfinished-characters.md`）：
+
+- 段落標題用 `##`，和「得獎與入圍」「媒體報導」同級
+- 圖片放 `media/`，寫成 `![alt](./media/<檔名>.jpg "圖說")`，圖說註明來源（創作者提供／影片截圖）
+- 內文已經寫了製作過程，就不要再填 `note`，避免重複
 
 ## 獎項紀錄
 
