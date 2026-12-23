@@ -73,6 +73,7 @@
 - 表格：`<div class="table-wrap"><table class="table">…`；`.table--tight`、`td.num`
 - 圖框：`<figure class="frame frame--work"><Image …/></figure>`
 - 按鈕：`.btn`、`.btn--accent`、`.btn--ghost`；下拉：`.select`
+- 型錄版面（不在 global.css，在 `src/styles/lookbook.css`，只有文章頁載入）：`.look`、`.shots`、`.look-sheet`；寫法見 `src/content/posts/README.md`
 - 其他：`.back`、`.coming` / `.coming__kanji` / `.coming__lead`、`.prose`（文章內文）、`.visually-hidden`
 
 ## 3. `getSiteData()` 回傳形狀（`src/data/queries.ts`）

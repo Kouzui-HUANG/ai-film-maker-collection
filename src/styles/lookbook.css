@@ -1,0 +1,295 @@
+/* ──────────────────────────────────────────────────────────────
+   型錄版面：圖很多、每張圖都附一段可複製文字的文章用（首例 /post/hairstyle-prompt-catalog/）。
+   HTML 由 astro.config.mjs 的 rehypeLooks 在建置時補齊，互動在 src/scripts/lookbook.ts。
+   只有文章頁載入這份樣式。
+   .look        一款：照片在左，標題、說明、提示詞在右；手機改成照片與說明並排、提示詞在下
+   .shots       對照圖，兩欄；.shots--one 單張小圖、.shots--wide 單張滿版
+   .look-sheet  總覽圖，上面疊一層 8×6 的連結
+   .look-box    放大檢視（dialog）
+   ────────────────────────────────────────────────────────────── */
+
+.prose .look {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: 'shot head' 'shot note' 'shot prompt';
+  column-gap: 24px;
+  padding: 28px 0;
+  border-top: 1px solid var(--rule-soft);
+  scroll-margin-top: 16px;
+}
+
+.prose .look h3 {
+  grid-area: head;
+  margin: 0 0 8px;
+  font-size: var(--fs-lg);
+}
+
+.prose .look h3::before {
+  content: none;
+}
+
+.prose .look > p {
+  grid-area: note;
+  margin: 0 0 16px;
+  font-size: var(--fs-base);
+  line-height: 1.85;
+}
+
+/* ── 照片與放大鈕 ─────────────────────────── */
+.prose .look__shot {
+  grid-area: shot;
+  align-self: start;
+  margin: 0;
+}
+
+.prose .look__shot,
+.prose .shots figure {
+  position: relative;
+}
+
+.prose .look__shot img,
+.prose .shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  border: 1px solid var(--rule-soft);
+  background: var(--paper-alt);
+}
+
+.prose .look__zoom {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 0;
+  cursor: zoom-in;
+  transition: border-color var(--dur-micro) var(--ease-out);
+}
+
+.prose .look__zoom:hover {
+  border-color: var(--accent);
+}
+
+/* 圖說在 figure 裡，放大鈕只蓋住圖片本身 */
+.prose .shots .look__zoom {
+  inset: 0 0 auto;
+  height: auto;
+  aspect-ratio: var(--shot-ratio, 9 / 16);
+}
+
+.prose .shots--wide .look__zoom {
+  --shot-ratio: 2756 / 1832;
+}
+
+/* ── 提示詞 ───────────────────────────────── */
+.prose .look__prompt {
+  grid-area: prompt;
+  min-width: 0;
+}
+
+.prose .look__prompt pre {
+  margin: 0;
+  padding: 12px 16px;
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  border-color: var(--rule-soft);
+}
+
+.prose .look__prompt pre code {
+  font-size: inherit;
+}
+
+.prose .look__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.prose .look__more {
+  display: none;
+}
+
+/* ── 對照圖 ───────────────────────────────── */
+.prose .shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0 0 32px;
+}
+
+.prose .shots figure {
+  margin: 0;
+}
+
+.prose .shots--one {
+  grid-template-columns: minmax(0, 240px);
+}
+
+.prose .shots--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ── 總覽圖索引 ───────────────────────────── */
+.prose .look-sheet {
+  position: relative;
+  margin: 0 0 20px;
+  scroll-margin-top: 16px;
+}
+
+.prose .look-sheet p {
+  margin: 0;
+}
+
+.prose .look-sheet img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  border: 0;
+}
+
+.prose .look-sheet__map {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(6, 1fr) / repeat(8, 1fr);
+}
+
+.prose .look-sheet__map a {
+  border: 2px solid transparent;
+  transition: border-color var(--dur-micro) var(--ease-out);
+}
+
+.prose .look-sheet__map a:hover,
+.prose .look-sheet__map a:focus-visible {
+  border-color: var(--accent-ink);
+}
+
+.prose .look-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 32px;
+}
+
+.prose .look-nav .chip {
+  text-decoration: none;
+}
+
+/* ── 放大檢視 ─────────────────────────────── */
+.look-box {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--paper-alt);
+  color: var(--ink);
+}
+
+.look-box[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.look-box::backdrop {
+  background: var(--paper-alt);
+}
+
+.look-box__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 16px;
+}
+
+.look-box__stage img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.look-box__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--rule-soft);
+}
+
+.look-box__name {
+  flex: 1 1 100%;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: var(--fs-base);
+  line-height: 1.6;
+}
+
+.look-box__count {
+  min-width: 5em;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* ── 手機 ─────────────────────────────────── */
+@media (max-width: 640px) {
+  .prose .look {
+    grid-template-columns: 40% minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'head head' 'shot note' 'prompt prompt';
+    column-gap: 16px;
+    padding: 24px 0;
+  }
+
+  .prose .look > p {
+    margin: 0;
+  }
+
+  .prose .look__prompt {
+    margin-top: 16px;
+  }
+
+  .prose .shots {
+    gap: 16px;
+  }
+
+  .prose .look__more {
+    display: inline-flex;
+  }
+
+  /* 提示詞先收成幾行，複製鈕不受影響；沒有 JS 時全部展開 */
+  @media (scripting: enabled) {
+    .prose .look__prompt:not(.is-open) pre {
+      max-height: 8.5rem;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(#000 55%, transparent);
+      mask-image: linear-gradient(#000 55%, transparent);
+    }
+  }
+}
+
+@media (scripting: none) {
+  .prose .look__zoom,
+  .prose .look__bar {
+    display: none;
+  }
+}

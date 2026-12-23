@@ -23,6 +23,7 @@ import { fmtDate } from '../../data/events';
 import { buildFaqSchema, extractHowToSteps } from '../../data/faq';
 import { resourcesBasedOn, RESOURCE_KIND_LABEL } from '../../data/resources.mjs';
 import { SERIES } from '../../data/series.mjs';
+import '../../styles/lookbook.css';
 
 export async function getStaticPaths() {
   const d = await getSiteData();
@@ -406,6 +407,11 @@ const pad3 = (n: number) => String(n).padStart(3, '0');
 </BaseLayout>
 
 <script>
+  // 型錄版面（.look／.shots）：放大檢視與複製提示詞；只有用到的文章才下載這支 script
+  if (document.querySelector('.prose .look__zoom')) {
+    import('../../scripts/lookbook').then((m) => m.setupLookbook(document.querySelector<HTMLElement>('.prose')!));
+  }
+
   // 內文的 YouTube Shorts（.yt-short，樣式在 global.css）：點擊才注入 youtube-nocookie 播放器，
   // 和作品頁 VideoFacade 一樣不預先載入平台程式碼；發 GA4 video_play { post_slug, provider }
   document.querySelectorAll<HTMLElement>('.prose .yt-short[data-yt]').forEach((fig) => {

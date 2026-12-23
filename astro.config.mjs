@@ -22,6 +22,7 @@ function stripHtml(html) {
   return content
     .replace(/<script\b[\s\S]*?<\/script>/gi, '')
     .replace(/<style\b[\s\S]*?<\/style>/gi, '')
+    .replace(/<div class="look__bar">[\s\S]*?<\/div>/g, '') // 型錄版面的複製／展開鈕，不是內文
     .replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
@@ -293,6 +294,87 @@ function rehypeFigures() {
   };
 }
 
+// ── 型錄版面：`<section class="look">`（一張照片＋說明＋可複製的提示詞）與 `<div class="shots">`（對照圖） ──
+// 圖很多的文章用（首例 posts/hairstyle-prompt-catalog）。Markdown 裡只寫標題、圖、說明、```text 提示詞，
+// 這裡在建置時補三件事：圖片依實際顯示寬度分檔（srcset／sizes）、放大鈕、複製與展開鈕。
+// 互動在 src/scripts/lookbook.ts，樣式在 src/styles/lookbook.css。要排在 rehypeFigures 之後（圖說先變成 figure）。
+const LOOK_IMG = {
+  look: { widths: [280, 420, 560, 1080], width: 560, sizes: '(max-width: 640px) 40vw, 240px' },
+  shots: { widths: [280, 420, 720, 1080], width: 720, sizes: '(max-width: 640px) 45vw, 348px' },
+  'shots--one': { widths: [280, 420, 560, 1080], width: 560, sizes: '240px' },
+  'shots--wide': { widths: [720, 1080, 1440, 2000], width: 1440, sizes: '(max-width: 768px) calc(100vw - 32px), 720px' },
+  'look-sheet': { widths: [480, 720, 1080, 1440], width: 1080, sizes: '(max-width: 768px) calc(100vw - 32px), 720px' },
+};
+function rehypeLooks() {
+  const el = (tagName, properties, children = []) => ({ type: 'element', tagName, properties, children });
+  const txt = (value) => ({ type: 'text', value });
+  const textOf = (n) => (n.type === 'text' ? n.value : (n.children ?? []).map(textOf).join(''));
+  const findImg = (n) => (n.tagName === 'img' ? n : (n.children ?? []).map(findImg).find(Boolean));
+  const zoomBtn = (label) =>
+    el('button', { type: 'button', className: ['look__zoom'], ariaLabel: `放大：${label}` });
+
+  return async (tree, file) => {
+    if (!tree.children.some((n) => n.type === 'raw' && /class="(look|shots|look-sheet)[ "]/.test(n.value))) return;
+    const { default: sharp } = await import('sharp');
+    let kind = null;
+    let id = '';
+    let name = '';
+    for (const node of tree.children) {
+      if (node.type === 'raw') {
+        const open = node.value.match(/^<(?:section|div) class="([^"]+)"(?: id="([^"]+)")?/);
+        if (open) {
+          kind = open[1].split(' ').reverse().find((c) => LOOK_IMG[c]) ?? null;
+          id = (open[2] ?? '').replace(/^look-/, '');
+        }
+        if (/<\/(?:section|div)>\s*$/.test(node.value)) kind = null;
+        continue;
+      }
+      if (!kind || node.type !== 'element') continue;
+      if (node.tagName === 'h3') name = textOf(node);
+
+      const img = findImg(node);
+      if (img && typeof img.properties.src === 'string') {
+        const spec = LOOK_IMG[kind];
+        const { width, height } = await sharp(join(dirname(file.path), decodeURI(img.properties.src))).metadata();
+        Object.assign(img.properties, {
+          widths: spec.widths.filter((w) => w <= width),
+          sizes: spec.sizes,
+          width: spec.width,
+          height: Math.round((spec.width * height) / width),
+          quality: 75,
+        });
+        if (kind === 'look') {
+          node.tagName = 'figure';
+          node.properties = { className: ['look__shot'] };
+          node.children = [img, zoomBtn(name)];
+        } else if (kind !== 'look-sheet' && node.tagName === 'figure') {
+          node.children.splice(1, 0, zoomBtn(textOf(node)));
+        }
+        continue;
+      }
+
+      if (kind === 'look' && node.tagName === 'pre') {
+        const prompt = textOf(node).trim();
+        node.tagName = 'div';
+        node.properties = { className: ['look__prompt'] };
+        node.children = [
+          el('pre', { lang: 'en' }, [el('code', {}, [txt(prompt)])]),
+          el('div', { className: ['look__bar'] }, [
+            el(
+              'button',
+              { type: 'button', className: ['btn', 'look__copy'], dataGaCta: 'copy_prompt', dataGaLocation: id },
+              [txt('複製提示詞')],
+            ),
+            el('button', { type: 'button', className: ['btn', 'btn--ghost', 'look__more'], ariaExpanded: 'false' }, [
+              txt('展開全文'),
+            ]),
+          ]),
+        ];
+      }
+    }
+  };
+}
+
 // ── 轉址：站外被截斷或打錯的網址 → 正確頁面 ─────────────────────────────
 // GitHub Pages 不能設伺服器端 301，Astro 會在舊路徑產出 0 秒 meta refresh 頁
 // （帶 noindex 與 canonical，Google 視同永久轉址；noindex 也讓它不進 sitemap）。
@@ -312,7 +394,7 @@ export default defineConfig({
     inlineStylesheets: 'auto',
   },
   markdown: {
-    rehypePlugins: [rehypeTables, rehypeFigures],
+    rehypePlugins: [rehypeTables, rehypeFigures, rehypeLooks],
   },
   integrations: [
     captureOutDir(),
