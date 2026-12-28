@@ -1477,7 +1477,8 @@ a:hover .frame--post img {
   margin: 0 auto;
   text-align: center;
 }
-.prose .dg-branches {
+/* 多寫一層 .dg：否則上面 .prose .dg ul 的 padding: 0 會蓋掉這裡的 padding-top，連線會疊到方塊上 */
+.prose .dg .dg-branches {
   --n: 3;
   --g: 14px;
   position: relative;
@@ -1553,7 +1554,7 @@ a:hover .frame--post img {
   .prose .dg-vs {
     grid-template-columns: 1fr;
   }
-  .prose .dg-branches {
+  .prose .dg .dg-branches {
     grid-template-columns: 1fr;
     padding-top: 18px;
   }
