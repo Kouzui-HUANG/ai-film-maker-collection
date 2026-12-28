@@ -39,7 +39,7 @@ export const TOOLS: ToolDef[] = [
   { slug: 'veo', label: 'Veo', category: 'video', vendor: 'Google', note: 'Google 的影片生成模型，原生支援聲音生成，適合對白與環境音同步的段落。' },
   { slug: 'sora', label: 'Sora', category: 'video', vendor: 'OpenAI', note: 'OpenAI 影片生成模型，擅長長段落一致性與複雜場景調度。' },
   { slug: 'luma', label: 'Luma Dream Machine', category: 'video', vendor: 'Luma AI', note: '快速迭代的影片生成工具，關鍵影格與循環鏡頭好用，常做動態分鏡草稿。' },
-  { slug: 'hailuo', label: 'Hailuo', labelZh: '海螺', category: 'video', vendor: 'MiniMax', note: '海螺 AI 影片生成，人物表演與鏡頭語言表現穩定，價格友善。' },
+  { slug: 'hailuo', label: 'Hailuo', labelZh: '海螺', category: 'video', vendor: 'MiniMax', note: '海螺 AI 影片生成，人物表演與鏡頭語言表現穩定，價格友善。2026 年推出的新一代模型 MiniMax H3 開放權重，也能在自己的電腦上用 ComfyUI 執行。' },
   { slug: 'pika', label: 'Pika', category: 'video', vendor: 'Pika Labs', note: '以特效與風格化見長的影片生成工具，適合 MV 與廣告的視覺實驗。' },
   { slug: 'wan', label: 'Wan', labelZh: '通義萬相', category: 'video', vendor: '阿里巴巴', note: '開源影片生成模型，可本機部署與微調，控制力高，進階創作者常用。' },
   { slug: 'hunyuan-video', label: 'Hunyuan Video', labelZh: '混元', category: 'video', vendor: '騰訊', note: '開源影片生成模型，與 ComfyUI 工作流搭配，適合需要客製控制的作品。' },

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20",
+  "updated": "2026-12-28",
   "about": "巡檢用的 YouTube 頻道清單，說明見 docs/monitoring/README.md。scripts/watch-youtube.mjs 讀這份檔。",
   "channels": [
     {
@@ -343,6 +343,24 @@
       "url": "https://www.youtube.com/@fufu940",
       "creators": [
         "fufu"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCiPiBHpsuVDSsNw8PJmRHGA",
+      "title": "段杯杯 AI腦洞搞笑短片+原創AI動漫長片",
+      "url": "https://www.youtube.com/@%E6%AE%B5%E6%9D%AF%E6%9D%AF%E4%BB%80%E9%BA%BC%E6%9D%B1%E8%A5%BF%E5%95%A6",
+      "creators": [
+        "duan-bei-bei"
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "UCnKVUR4Apcl2HjlLuwPU-Dw",
+      "title": "康卓利工作室",
+      "url": "https://www.youtube.com/@CtrlZ_Design_Studio",
+      "creators": [
+        "feng-zen-hao"
       ],
       "kind": "main"
     },

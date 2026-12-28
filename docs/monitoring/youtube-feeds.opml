@@ -2,7 +2,7 @@
 <opml version="2.0">
   <head>
     <title>台灣AI影視創作者圖鑑・收錄者 YouTube 頻道</title>
-    <dateCreated>Sat, 19 Dec 2026 16:00:00 GMT</dateCreated>
+    <dateCreated>Sun, 27 Dec 2026 16:00:00 GMT</dateCreated>
   </head>
   <body>
     <outline text="台灣AI影視創作者圖鑑" title="台灣AI影視創作者圖鑑">
@@ -44,6 +44,8 @@
       <outline type="rss" text="No.037 翼行者 — Wingstrider.H 翼行者" title="No.037 翼行者 — Wingstrider.H 翼行者" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC_YJDV0CCJtJDecYBrxah-A" htmlUrl="https://www.youtube.com/channel/UC_YJDV0CCJtJDecYBrxah-A"/>
       <outline type="rss" text="No.038 羅浩文 — R O" title="No.038 羅浩文 — R O" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC3DpavFIMGz3YuVCd89TxMw" htmlUrl="https://www.youtube.com/channel/UC3DpavFIMGz3YuVCd89TxMw"/>
       <outline type="rss" text="No.039 FuFu — FuFu" title="No.039 FuFu — FuFu" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCU9fMgAMd3QZt3yXgso_8fg" htmlUrl="https://www.youtube.com/channel/UCU9fMgAMd3QZt3yXgso_8fg"/>
+      <outline type="rss" text="No.040 段杯杯AI — 段杯杯 AI腦洞搞笑短片+原創AI動漫長片" title="No.040 段杯杯AI — 段杯杯 AI腦洞搞笑短片+原創AI動漫長片" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCiPiBHpsuVDSsNw8PJmRHGA" htmlUrl="https://www.youtube.com/channel/UCiPiBHpsuVDSsNw8PJmRHGA"/>
+      <outline type="rss" text="No.041 馮子豪 — 康卓利工作室" title="No.041 馮子豪 — 康卓利工作室" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCnKVUR4Apcl2HjlLuwPU-Dw" htmlUrl="https://www.youtube.com/channel/UCnKVUR4Apcl2HjlLuwPU-Dw"/>
       <outline type="rss" text="No.021 李菁元、No.022 林峰志、No.033 王慈惠 — FOCO Future Academy孵科未來學院" title="No.021 李菁元、No.022 林峰志、No.033 王慈惠 — FOCO Future Academy孵科未來學院" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC4-G8vY1vnjn-W13KKqsbSQ" htmlUrl="https://www.youtube.com/channel/UC4-G8vY1vnjn-W13KKqsbSQ"/>
     </outline>
   </body>

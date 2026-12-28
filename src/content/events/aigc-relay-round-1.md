@@ -55,7 +55,7 @@ summary: "小G瑋、DK爸（許天祥）與好男孩影像發起的 AI 影片接
 | [EP04](https://www.facebook.com/reel/2218924198838119/) | [愛波哥](/creator/dj-apple/)（黃易紘） | 11-25 | 1:12 |
 | [EP05](https://www.facebook.com/reel/2688153691699109/) | [許天祥](/creator/hsu-tien-hsiang/)（DK_Papa） | 12-02 | 1:09 |
 | [EP06](https://www.facebook.com/reel/1068077042968998/) | [洪爾佑](/creator/york-hung/)（好男孩影像） | 12-03 | 1:09 |
-| [EP07](https://www.facebook.com/reel/1910518703703421/) | 氷馬子豪 | 12-09 | 1:08 |
+| [EP07](https://www.facebook.com/reel/1910518703703421/) | [氷馬子豪](/creator/feng-zen-hao/)（馮子豪） | 12-09 | 1:08 |
 | [EP08](https://www.facebook.com/reel/2119682428748709/) | [Evelyn Lin](/creator/evelyn-lin/) | 12-14 | 1:05 |
 | [EP09](https://www.facebook.com/reel/1189605713543456/) | Hakuna Matata（Specialeffect studio） | 12-14 | 1:06 |
 | [EP10](https://www.facebook.com/reel/1945187603521015/) | [林仲彥](/creator/lin-chung-yen/)（粽子x漫步深淵） | 12-18 | 2:21 |
