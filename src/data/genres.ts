@@ -24,6 +24,7 @@ export const GENRES: GenreDef[] = [
   { slug: 'animation', label: '動畫', labelEn: 'ANIMATION', note: '以 AI 生成或輔助的動畫作品，包含 2D 風格、3D 風格與定格質感。' },
   { slug: 'experimental', label: '實驗片', labelEn: 'EXPERIMENTAL', note: '探索 AI 影像語言本身的實驗作品：非敘事、視覺詩、生成式影像裝置。' },
   { slug: 'trailer', label: '預告', labelEn: 'TRAILER', note: '概念預告片與提案用 proof-of-concept：用 AI 先把世界觀「拍出來」。' },
+  { slug: 'showreel', label: '作品集', labelEn: 'SHOWREEL', note: '創作者把自己的多部作品剪成一支的展示影片：年度回顧、Demo Reel 與 Showreel，適合先快速認識一位創作者的風格與產量。' },
 ];
 
 export const GENRE_BY_SLUG: Record<string, GenreDef> = Object.fromEntries(GENRES.map((g) => [g.slug, g]));

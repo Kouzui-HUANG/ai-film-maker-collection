@@ -4,7 +4,7 @@ slug: "lin-chung-yen-2026-demo-reel"
 creators: ["lin-chung-yen"]
 year: 2026
 releasedAt: "2026-12-29"
-genre: "trailer"
+genre: "showreel"
 tools: ["seedance", "wan"]
 durationSec: 214
 videoUrl: "https://www.youtube.com/watch?v=utIqEF78oEA"
