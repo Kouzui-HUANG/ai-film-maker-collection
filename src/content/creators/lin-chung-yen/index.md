@@ -7,7 +7,7 @@ tagline: "把 3D 動態餵給 AI 的台灣民俗短劇導演"
 bio: "3D 與數位影像出身、自述十三年資歷的 AI 影像創作者，網路上以「粽子」「漫步深淵」行走，作品掛在自己的 5Y Studio 之下。工作流核心是「3D 模型混合 AI 影片」：先用輕量 3D 把鏡頭運動與角色動態搭出來，再當成 Seedance 的動態參考，角色設定與場景美術交給 GPT Image，配樂用 Suno。2025 年以《五元有緣》入圍 Artiver AI Art Awards 決賽，2026 年以《粽乩：豬母夜哭》入圍 AI London Film Festival，同年在 GMI Cloud 與 Wan 合辦的限時創作大賽以《間合》拿下第二名。另一條線是《中華一番》二創系列「AI 拍片現場」，單片觀看數破十萬，是台灣 AI 短片少見的規模化流量。2026 年與黃宏瑞（No.002）合夥成立 AI 影視製作公司幻五映像（登記名稱幻詠資訊股份有限公司，更名登記中），公司名的「五」取自 5Y Studio，承接商業影片、短劇與影集製作。"
 seoTitle: "林仲彥（粽子x漫步深淵）｜幻五映像共同創辦人・台灣 AI 短劇導演"
 portrait: "./portrait.jpg"
-portraitAlt: "本人 YouTube 頻道頭像：Q 版鎧甲武士單膝蹲踞、背負長劍並披著藍色披風，身旁一隻戴紅領巾的黃狗仰頭長嚎，襯在深褐色底上"
+portraitAlt: "頭像插畫：藏青、赭黃、磚紅三色的復古印刷風插畫，戴粗框眼鏡的短髮人物圍著厚圍巾、胸前別著三角徽章，身旁一隻繫紅領巾的黃狗，背後有漩渦與電路線條，外圈是準星般的圓環，襯在米白紙紋底上"
 tools: ["seedance", "gpt-image", "suno", "wan"]
 genres: ["short-film", "commercial", "music-video"]
 categories: ["social-video", "marketing-ad", "serial-short-drama", "film", "music-mv"]
@@ -51,7 +51,7 @@ audience:
     count: 6844
     checkedAt: "2026-12-09"
 listedAt: "2026-09-13"
-updatedAt: "2026-12-18"
+updatedAt: "2026-12-29"
 ---
 
 ## 創作方法
