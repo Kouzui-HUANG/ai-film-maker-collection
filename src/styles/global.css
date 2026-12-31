@@ -1292,6 +1292,55 @@ a:hover .frame--post img {
   border-bottom: 2px solid var(--rule-soft);
 }
 
+/* ── 文章試聽（.sfx）：內文並排的短音檔，用瀏覽器原生播放器 ──
+   寫法：<figure class="sfx"><ul><li><b>名稱</b><small>說明</small><audio controls preload="none" aria-label="試聽：名稱" src="/media/posts/<slug>/x.mp3"></audio></li></ul><figcaption>…</figcaption></figure>
+   li 加 .is-wide 佔整列；.is-bad 是「聽了但不推薦」的例子（虛線框）。HTML 區塊內不能有空行 */
+.prose .sfx {
+  margin: 28px 0 32px;
+  font-family: var(--font-sans);
+}
+.prose .sfx ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.prose .sfx li {
+  margin: 0;
+  padding: 12px 14px 14px;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong);
+}
+.prose .sfx li.is-wide {
+  grid-column: 1 / -1;
+}
+.prose .sfx li.is-bad {
+  border-style: dashed;
+  background: transparent;
+}
+.prose .sfx b {
+  display: block;
+  font-weight: 800;
+  color: var(--ink);
+}
+.prose .sfx small {
+  display: block;
+  margin: 2px 0 10px;
+  font-size: var(--fs-xs);
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+.prose .sfx audio {
+  display: block;
+  width: 100%;
+  height: 40px;
+  color-scheme: dark;
+}
+
 /* ── 文章圖解（.dg）：教學文用 HTML 畫的流程、分層、對照、放射圖 ──
    寫在 markdown 的 raw HTML 裡（區塊內不能有空行，否則後半會被當成 markdown）。
    文字是真的文字（可搜尋、可朗讀），手機寬度一律改直排。
