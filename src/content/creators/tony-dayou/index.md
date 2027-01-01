@@ -6,7 +6,7 @@ tagline: "白天在廚房工作，下班把人生經驗寫成歌、拍成 AI 影
 bio: "台中的 AI 音樂影像創作者。白天在廚房工作，下班後把生活裡的疲憊、關係裡的改變、對家人的牽掛寫成華語與台語原創歌曲，再拍成 MV。常從一首歌或一段日常經驗開始，再決定畫面和剪輯節奏：歌詞由自己提供方向、與 ChatGPT 協作整理，音樂用 Suno 製作，動態影像用 Google Flow。代表作《風火戀》讓一對性格截然不同的伴侶，在巨型石龜背上的天涯燈前共舞，用 90 年代英倫銳舞的節奏與東方水彩動畫風格，唱出結婚多年才懂的「不用誰改變誰」。"
 seoTitle: "東尼大又｜台中 AI 原創音樂 MV・《風火戀》〈拔刀〉〈心火覺醒〉"
 portrait: "./portrait.jpg"
-portraitAlt: "東尼大又的 YouTube 頻道頭像：理平頭的年輕男子在餐廳裡嘟著嘴望向鏡頭，上唇沾著一圈白色奶泡像小鬍子，穿灰底黑條紋的開襟衫，背景是暖黃燈光、玻璃窗與一張紅色木椅"
+portraitAlt: "東尼大又的肖像：理平頭的年輕男子正面望向鏡頭，嘴角微微上揚，穿深色立領雙排釦廚師服；人物是黑白影像，背景是一整面帶紙紋質感的紅色"
 tools: ["veo", "suno", "chatgpt"]
 genres: ["music-video", "animation"]
 categories: ["music-mv", "animation-comics", "social-video"]
@@ -17,6 +17,7 @@ sameAs:
   youtube: "https://www.youtube.com/@%E6%9D%B1%E5%B0%BC%E5%A4%A7%E5%8F%88"
   instagram: "https://www.instagram.com/mosterxie/"
 listedAt: "2026-12-09"
+updatedAt: "2027-01-01"
 ---
 
 ## 先有一段日子，再有畫面
